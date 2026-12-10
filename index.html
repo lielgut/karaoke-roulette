@@ -1156,10 +1156,13 @@ function applyPlayer(p, quiet = false) {
   const taken = n => Object.entries(players).some(([id, q]) => id !== p.id && q.name.toLowerCase() === n.toLowerCase());
   let name = base;
   for (let k = 2; taken(name); k++) name = `${base} ${k}`; // two phones with the same name get numbered
-  players[p.id] = { name, avatar: p.avatar };
   const i = old ? state.participants.indexOf(old.name) : -1;
+  // A phone joining as someone already typed in by hand ("Liel" vs "liel") becomes that same player, spelled as on the list
+  const typed = i < 0 && state.participants.find(n => n.toLowerCase() === name.toLowerCase());
+  if (typed) name = typed;
+  players[p.id] = { name, avatar: p.avatar };
   if (i >= 0) state.participants[i] = name;
-  else if (!state.participants.some(n => n.toLowerCase() === name.toLowerCase())) state.participants.push(name);
+  else if (!typed) state.participants.push(name);
   if (!old && !quiet) { say('playerJoined', { name: `${p.avatar} ${name}` }); sfx.click(); }
 }
 function dropPlayer(id, quiet = false) {
@@ -1282,6 +1285,7 @@ function publishRound() {
 
 /* ---------- Queue (host side). The server is the source of truth; a local copy keeps the game going offline ---------- */
 const queueList = () => state.session?.queue || [];
+const atTable = n => state.participants.find(p => p.toLowerCase() === String(n).toLowerCase()) || null;
 const requesterOf = q => (q.requester_id && state.session?.players[q.requester_id]) || null;
 function applyPending(q) {
   const patch = state.session?.pending?.[q.id];
@@ -1329,7 +1333,7 @@ function nextQueued() {
   for (const q of queueList()) {
     if (q.kind === 'random') return q;
     const r = requesterOf(q);
-    if (r && state.participants.includes(r.name)) return q; // skip requests from players no longer at the table
+    if (r && atTable(r.name)) return q; // skip requests from players no longer at the table
   }
   return null;
 }
@@ -1560,10 +1564,10 @@ async function spinAll() {
 }
 async function playQueued(q) {
   const r = requesterOf(q);
-  const fixed = [r.name];
+  const fixed = [atTable(r.name)];
   for (const p of q.partners || []) {
-    const n = (p.id && state.session?.players[p.id]?.name) || p.name;
-    if (state.participants.includes(n) && !fixed.includes(n)) fixed.push(n);
+    const n = atTable((p.id && state.session?.players[p.id]?.name) || p.name);
+    if (n && !fixed.includes(n)) fixed.push(n);
   }
   reelTarget = Math.max(q.size, fixed.length); renderPerfReels();
   const locked = Math.min(fixed.length, reelCount);
