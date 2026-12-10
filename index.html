@@ -484,6 +484,7 @@ td.num,th.num{text-align:end;white-space:nowrap;font-variant-numeric:tabular-num
       <div class="actions">
         <button class="btn red big" id="spinBtn">🎰 SPIN</button>
         <button class="btn green big" id="confirmBtn" data-i18n="sing" disabled>🎤 LET'S SING!</button>
+        <button class="btn big" id="nextBtn" data-i18n="nextSong" data-i18n-title="nextSongTitle" disabled>⏭ Next song</button>
       </div>
     </div>
     <div class="lever" id="lever" data-i18n-title="leverTitle" data-i18n-aria="leverTitle" role="button" tabindex="0">
@@ -507,6 +508,7 @@ td.num,th.num{text-align:end;white-space:nowrap;font-variant-numeric:tabular-num
     <div class="stage-actions">
       <a class="btn gold" id="ytLink" target="_blank" rel="noopener" data-i18n="openYt">▶ Open on YouTube</a>
       <button class="btn" id="swapSongBtn" data-i18n="differentSong">🎲 Different song</button>
+      <button class="btn" id="stageNextBtn" data-i18n="nextSong" data-i18n-title="nextSongTitle">⏭ Next song</button>
       <button class="btn green" id="doneBtn" data-i18n="done">✔ Done — next round</button>
     </div>
   </div>
@@ -641,6 +643,8 @@ const I18N = {
     playerJoined: '📱 {name} joined the table!', playerLeft: '👋 {name} left the session',
     phoneOnline: 'Connected by phone', phoneAway: 'Phone not connected right now',
     searchDown: "YouTube search isn't available right now — use Find on YouTube or add by link",
+    nextSong: '⏭ Next song', nextSongTitle: "Skip this round — it won't count as performed",
+    skipped: '⏭ Skipped — it won\'t count. On to the next one!',
     queueH: '🎶 Queue', addRandom: '🎰 Add random', queueEmpty: 'No requests yet — phones can add songs, or add a random round.',
     randomRound: '🎰 Random round', randomWho: 'Random song & singers', moveUp: 'Move up', moveDown: 'Move down', removeEntry: 'Remove from queue',
     queuePlaying: '🎶 From the queue — {name} asked for this one!', queueAdded: '🎶 {name} added "{song}" to the queue',
@@ -715,6 +719,8 @@ const I18N = {
     playerJoined: '📱 {name} הצטרפ/ה לשולחן!', playerLeft: '👋 {name} יצא/ה מהסשן',
     phoneOnline: 'מחובר/ת בטלפון', phoneAway: 'הטלפון לא מחובר כרגע',
     searchDown: 'החיפוש ביוטיוב לא זמין כרגע — השתמשו בחיפוש ביוטיוב או הוסיפו לפי קישור',
+    nextSong: '⏭ השיר הבא', nextSongTitle: 'דילוג על הסיבוב — לא ייחשב כביצוע',
+    skipped: '⏭ דילגנו — זה לא נספר. ממשיכים לבא בתור!',
     queueH: '🎶 תור', addRandom: '🎰 הוספת סיבוב אקראי', queueEmpty: 'אין בקשות עדיין — אפשר להוסיף שירים מהטלפונים, או סיבוב אקראי.',
     randomRound: '🎰 סיבוב אקראי', randomWho: 'שיר ומבצעים אקראיים', moveUp: 'הזזה למעלה', moveDown: 'הזזה למטה', removeEntry: 'הסרה מהתור',
     queuePlaying: '🎶 מהתור — {name} ביקש/ה את השיר הזה!', queueAdded: '🎶 {name} הוסיף/ה את "{song}" לתור',
@@ -1612,6 +1618,7 @@ function updateButtons() {
   $('spinBtn').disabled = spinning;
   $('spinBtn').textContent = t(current.song ? 'respinAll' : 'spin');
   $('confirmBtn').disabled = !has || !current.performers.some(Boolean);
+  $('nextBtn').disabled = !has;
   // A requested song and the singers who asked for it stay put; only the random seats can be respun
   $('respinSong').disabled = !has || current.queue?.kind === 'song';
   document.querySelectorAll('[data-respin]').forEach(b => b.disabled = !has || +b.dataset.respin < (current.locked || 0));
@@ -1728,6 +1735,18 @@ $('doneBtn').addEventListener('click', () => {
   say('applause');
   liveRound = null; publishRound();
 });
+// Skip the current round: nothing is recorded (or the record is undone), a queued request is dropped, and the next one spins
+function nextSong() {
+  if (spinning || !current.song) return;
+  if (!$('stageModal').classList.contains('hidden')) { removeHistoryEntry(stageEntry); closeStage(); }
+  if (current.queue) hostUpdate(current.queue.id, { status: 'removed' });
+  if (liveRound) { liveRound = null; publishRound(); }
+  current = { song: null, performers: [] }; reelTarget = null; renderPerfReels(); renderQueue(); updateButtons();
+  say('skipped');
+  spinAll();
+}
+$('nextBtn').addEventListener('click', nextSong);
+$('stageNextBtn').addEventListener('click', nextSong);
 $('swapSongBtn').addEventListener('click', () => {
   // undo this round's record, keep the performers, spin a new song
   removeHistoryEntry(stageEntry);
