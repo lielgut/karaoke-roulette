@@ -12,6 +12,7 @@ A casino-style slot machine that picks who sings next and which song. A static p
 - 📱 Live sessions: players scan a QR code and join from their phone (`join.html`) with a name and avatar; the phone shows when they're up
 - 🔍 YouTube search in the song book, through a server function that holds the API key
 - 🎶 Song queue: phones search the song book (or YouTube) and request a song, choosing 1–3 singers and who to sing with (empty seats are random). Requests get a fair slot: fewer performances and fewer songs already waiting come first. The host reorders, removes and adds 🎰 random rounds; SPIN plays the top of the queue, or a fully random round when it's empty. Requested songs are kept out of random picks.
+- 🙋 Join a song: on someone else's request with open seats, other players can tap "I'm in". Interested players get the open seats; if there are more of them than seats, the reels pick among them only.
 
 If the backend is unreachable the game works exactly as the local-only version: add names by hand, and add songs by link.
 

@@ -1207,7 +1207,11 @@ async function connectRoom() {
     await syncQueue(c); flushPending();
     if (roomChannel) c.removeChannel(roomChannel);
     const ch = roomChannel = c.channel(`room:${s.roomId}`);
-    ch.on('postgres_changes', { event: '*', schema: 'public', table: 'queue', filter: `room_id=eq.${s.roomId}` }, ({ eventType, new: q }) => {
+    ch.on('postgres_changes', { event: '*', schema: 'public', table: 'queue_interest', filter: `room_id=eq.${s.roomId}` }, ({ new: i }) => {
+        if (!i?.queue_id || !state.session) return;
+        setInterest(i); save(); renderQueue();
+      })
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'queue', filter: `room_id=eq.${s.roomId}` }, ({ eventType, new: q }) => {
         if (!q?.id || !state.session) return;
         upsertQueue(q); save(); renderQueue();
         if (eventType === 'INSERT' && q.kind === 'song') {
@@ -1304,10 +1308,22 @@ function upsertQueue(raw) {
   if (q.status === 'waiting') s.queue.push(q);
   s.queue.sort((a, b) => a.rank - b.rank);
 }
+function setInterest(i) {
+  const s = state.session; if (!s) return;
+  s.interest ||= {};
+  const list = (s.interest[i.queue_id] || []).filter(id => id !== i.player_id);
+  if (i.active) list.push(i.player_id);
+  if (list.length) s.interest[i.queue_id] = list; else delete s.interest[i.queue_id];
+}
 async function syncQueue(c) {
   const s = state.session; if (!s) return;
-  const { data, error } = await timeout(c.from('queue').select('*').eq('room_id', s.roomId).eq('status', 'waiting').order('rank'));
-  if (error) throw error;
+  const [{ data, error }, { data: ints, error: e2 }] = await Promise.all([
+    timeout(c.from('queue').select('*').eq('room_id', s.roomId).eq('status', 'waiting').order('rank')),
+    timeout(c.from('queue_interest').select('queue_id, player_id, active').eq('room_id', s.roomId).eq('active', true))
+  ]);
+  if (error || e2) throw error || e2;
+  s.interest = {};
+  for (const i of ints) setInterest(i);
   s.queue = [];
   for (const q of data) upsertQueue(q);
   save(); renderQueue();
@@ -1348,7 +1364,8 @@ function queueWho(q) {
   const r = requesterOf(q);
   const who = [r ? `${r.avatar} ${r.name}` : '?', ...(q.partners || []).map(p => p.name)];
   const open = Math.max(0, q.size - who.length);
-  return who.join(' + ') + ' + 🎲'.repeat(open);
+  const keen = open ? (state.session?.interest?.[q.id] || []).length : 0;
+  return who.join(' + ') + ' + 🎲'.repeat(open) + (keen ? `  🙋 ${keen}` : '');
 }
 function renderQueue() {
   const s = state.session;
@@ -1528,8 +1545,8 @@ function pickWeighted(pool, weights) {
   for (let i = 0; i < pool.length; i++) { r -= weights[i]; if (r <= 0) return i; }
   return pool.length - 1;
 }
-function pickPerformers(n, exclude) {
-  let pool = state.participants.filter(p => !exclude.includes(p));
+function pickPerformers(n, exclude, from = state.participants) {
+  let pool = from.filter(p => !exclude.includes(p));
   let w = pool.map(weight);
   const out = [];
   while (out.length < n && pool.length) {
@@ -1566,7 +1583,7 @@ async function spinAll() {
   reelTarget = null; renderPerfReels();
   const song = pickSong([]); if (!song) return;
   const perfs = pickPerformers(reelCount, []);
-  await runSpin(perfs, song, { queue: entry || null, locked: 0 }, 'spinning');
+  await runSpin(perfs, song, { queue: entry || null, locked: 0, pool: null }, 'spinning');
 }
 async function playQueued(q) {
   const r = requesterOf(q);
@@ -1576,19 +1593,29 @@ async function playQueued(q) {
     if (n && !fixed.includes(n)) fixed.push(n);
   }
   reelTarget = Math.max(q.size, fixed.length); renderPerfReels();
-  const locked = Math.min(fixed.length, reelCount);
-  const perfs = [...fixed.slice(0, locked), ...pickPerformers(reelCount - locked, fixed)];
+  let locked = Math.min(fixed.length, reelCount), pool = null;
+  const seated = fixed.slice(0, locked), open = reelCount - locked;
+  // Players who asked to join get the open seats; with more of them than seats, the reels pick among them only
+  const keen = (state.session?.interest?.[q.id] || [])
+    .map(id => atTable(state.session.players[id]?.name)).filter(n => n && !seated.includes(n));
+  let perfs;
+  if (keen.length > open) { pool = keen; perfs = [...seated, ...pickPerformers(open, seated, keen)]; }
+  else {
+    const sure = [...seated, ...keen];
+    locked = sure.length;
+    perfs = [...sure, ...pickPerformers(reelCount - locked, sure)];
+  }
   const song = { id: q.song_id, title: q.title };
   if (locked === reelCount) {
     // Everyone is already chosen: nothing to spin, go straight to Now Performing
     perfs.forEach((n, i) => setStrip(perfReel(i), PH, perfItem(n), PH));
     setStrip($('songReel'), PH, songItem(song), PH);
-    current = { song, performers: perfs, queue: q, locked };
+    current = { song, performers: perfs, queue: q, locked, pool };
     say('queuePlaying', { name: `${r.avatar} ${r.name}` }); sfx.jackpot(); updateButtons();
     confirmRound();
     return;
   }
-  await runSpin(perfs, song, { queue: q, locked }, 'queuePlaying', { name: `${r.avatar} ${r.name}` });
+  await runSpin(perfs, song, { queue: q, locked, pool }, 'queuePlaying', { name: `${r.avatar} ${r.name}` });
 }
 async function runSpin(perfs, song, meta, sayKey, sayVars = {}) {
   spinning = true; updateButtons(); pullLever();
@@ -1612,7 +1639,7 @@ async function respinSong() {
 }
 async function respinPerformer(i) {
   if (spinning || !current.song) return;
-  const [p] = pickPerformers(1, current.performers.filter(Boolean));
+  const [p] = pickPerformers(1, current.performers.filter(Boolean), current.pool || state.participants);
   if (!p) return say('nobodyLeft', {}, true);
   spinning = true; updateButtons();
   await spinReel(perfReel(i), perfFillers(16), perfItem(p), 1900);
