@@ -92,7 +92,7 @@ button:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid
 .panel h3:first-of-type{margin-top:4px}
 .row{display:flex;gap:8px}
 .row>input{flex:1}
-input[type=text],input[type=password]{
+input[type=text],input[type=password],input[type=search]{
   width:100%;min-height:44px;padding:9px 12px;border-radius:10px;font-size:16px;
   border:2px solid rgba(245,197,66,.55);background:rgba(0,0,0,.35);color:#fff;
 }
@@ -102,9 +102,40 @@ input::placeholder{color:rgba(255,255,255,.45)}
 details{margin-top:8px;font-size:14px}
 summary{cursor:pointer;color:#cfe9dc}
 details input{margin-top:8px}
-.songs-text{width:100%;min-height:52vh;margin-top:10px;padding:12px;border-radius:10px;resize:vertical;
-  font:14px/1.6 ui-monospace,Menlo,Consolas,monospace;color:#fff;background:rgba(0,0,0,.4);border:2px solid rgba(245,197,66,.55);
-  unicode-bidi:plaintext;white-space:pre;overflow:auto}
+/* Song book editor */
+.songs-sheet{display:flex;flex-direction:column;max-height:calc(100dvh - 56px)}
+.songs-sheet h2{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;padding-inline-end:56px}
+.songs-sheet h2 small{font:600 15px/1 "Rubik",system-ui,sans-serif;color:#cfe9dc}
+.add-song{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr) auto;gap:8px;margin-top:12px;
+  padding:12px;border-radius:12px;background:rgba(0,0,0,.25);border:2px dashed rgba(245,197,66,.45)}
+@media (max-width:640px){.add-song{grid-template-columns:minmax(0,1fr)}}
+.songs-status{min-height:22px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.songs-tools{display:flex;gap:10px;align-items:center;margin-top:4px}
+.songs-tools input{flex:1}
+.songs-tools span{font-size:13px;color:#cfe9dc;white-space:nowrap}
+.song-list{list-style:none;margin:10px 0 0;padding:0;overflow:auto;flex:1;min-height:140px;border-radius:12px;
+  background:rgba(0,0,0,.28);border:2px solid rgba(245,197,66,.3)}
+.song-row{display:flex;align-items:center;gap:10px;padding:6px 10px;border-bottom:1px solid rgba(255,255,255,.08)}
+.song-row:hover{background:rgba(245,197,66,.07)}
+.song-row .sr-thumb{flex:none;line-height:0}
+.song-row img{width:72px;aspect-ratio:16/9;object-fit:cover;border-radius:5px;background:#000}
+.song-row .sr-title{flex:1;min-height:38px;padding:6px 10px;background:transparent;border-color:transparent;font-weight:600}
+.song-row .sr-title:hover{border-color:rgba(245,197,66,.35)}
+.song-row .sr-title:focus{background:rgba(0,0,0,.35);border-color:var(--gold)}
+.sr-sung{flex:none;font-size:12px;font-weight:600;color:#063d27;background:#8ee6b4;border-radius:999px;padding:2px 8px;white-space:nowrap}
+.song-row .btn.sm{flex:none;min-width:36px}
+.song-row.flash{animation:rowflash 1.4s ease-out}
+@keyframes rowflash{0%{background:rgba(245,197,66,.45)}100%{background:transparent}}
+.sr-none{padding:18px;text-align:center}
+@media (max-width:520px){
+  .songs-sheet{padding:14px}
+  .add-song{padding:8px;gap:6px}
+  .song-list{min-height:180px}
+  .songs-sheet .stats-actions{margin-top:10px;justify-content:center}
+  .song-row{gap:6px;padding:6px}
+  .song-row img{width:56px}
+  .sr-sung,.song-row a.btn{display:none} /* the thumbnail still opens the video */
+}
 .songs-status.err{color:#ffb3b3}
 
 .chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
@@ -167,7 +198,8 @@ details input{margin-top:8px}
 .reel.win{animation:win .6s ease-in-out 3}
 @keyframes win{50%{box-shadow:0 0 0 3px #fff6d0,0 0 30px 8px #ffd34d}}
 .respin{align-self:center}
-.song-wrap{display:flex;flex-direction:column;gap:8px;margin-bottom:8px}
+.song-wrap{display:flex;flex-direction:column;gap:8px}
+.perf-wrap{margin-bottom:10px}
 
 .controls{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:14px;margin-top:16px}
 .ctl-group{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
@@ -255,6 +287,7 @@ td.num,th.num{text-align:end;white-space:nowrap;font-variant-numeric:tabular-num
 @keyframes fall{to{transform:translateY(110vh) rotate(720deg)}}
 
 /* Confirm dialog */
+#confirmModal{z-index:70}
 .dialog{max-width:440px;text-align:center}
 .dialog p{color:#fff;font-size:16px}
 
@@ -275,7 +308,8 @@ td.num,th.num{text-align:end;white-space:nowrap;font-variant-numeric:tabular-num
   .machine{flex:1;min-height:0;display:flex;flex-direction:column;padding:1.4vh 18px 1.6vh}
   .machine-top{flex:none;font-size:clamp(14px,2.4vh,24px);padding:.6vh 8px;margin-bottom:1.2vh}
   .cabinet{flex:1;min-height:0;display:flex;flex-direction:column;justify-content:center;padding:1.2vh 14px}
-  .song-wrap{gap:.8vh;margin-bottom:.6vh}
+  .song-wrap{gap:.8vh}
+  .perf-wrap{margin-bottom:.9vh}
   .reel-col{gap:.8vh}
   .reel-label{font-size:clamp(12px,1.7vh,15px);margin:.3vh 4px}
   .reel{--h:clamp(40px,6.6vh,74px)}
@@ -345,13 +379,15 @@ td.num,th.num{text-align:end;white-space:nowrap;font-variant-numeric:tabular-num
     <div class="machine">
       <div class="machine-top"><span data-i18n="jackpot">★ JACKPOT ★</span></div>
       <div class="cabinet">
+        <div class="perf-wrap">
+          <div class="reel-label" data-i18n="thePerformers">🎤 The performers</div>
+          <div class="perf-reels" id="perfReels"></div>
+        </div>
         <div class="song-wrap">
           <div class="reel-label" data-i18n="theSong">🎵 The song</div>
           <div class="reel song" id="songReel"><div class="window"><div class="strip"></div></div><div class="payline"></div></div>
           <button class="btn sm respin" id="respinSong" data-i18n="respinSong" disabled>↻ Respin song</button>
         </div>
-        <div class="reel-label" data-i18n="thePerformers">🎤 The performers</div>
-        <div class="perf-reels" id="perfReels"></div>
       </div>
 
       <div class="controls">
@@ -435,12 +471,21 @@ td.num,th.num{text-align:end;white-space:nowrap;font-variant-numeric:tabular-num
 
 <!-- Song book editor -->
 <div class="modal hidden" id="songsModal" role="dialog" aria-modal="true">
-  <div class="sheet">
+  <div class="sheet songs-sheet">
     <button class="btn icon close-x" id="songsClose" data-i18n-aria="close" aria-label="Close">✕</button>
-    <h2 data-i18n="songbookTitle">🎵 The Song Book</h2>
+    <h2><span data-i18n="songbookTitle">🎵 The Song Book</span> <small id="songsCount"></small></h2>
     <p class="hint" data-i18n="songsHelp"></p>
-    <textarea class="songs-text" id="songsText" spellcheck="false" autocomplete="off"></textarea>
-    <p class="hint songs-status" id="songsStatus"></p>
+    <form class="add-song" id="addSongForm" autocomplete="off">
+      <input type="text" id="newTitle" dir="auto" data-i18n-ph="songNamePh" data-i18n-aria="songNameAria">
+      <input type="text" id="newLink" dir="ltr" inputmode="url" data-i18n-ph="songLinkPh" data-i18n-aria="songLinkPh">
+      <button class="btn gold" type="submit" data-i18n="addSong">➕ Add</button>
+    </form>
+    <div class="hint songs-status" id="songsStatus" aria-live="polite"></div>
+    <div class="songs-tools">
+      <input type="search" id="songSearch" data-i18n-ph="searchSongs" data-i18n-aria="searchSongs">
+      <span id="songsShown"></span>
+    </div>
+    <ul class="song-list" id="songList"></ul>
     <div class="stats-actions">
       <button class="btn sm" id="songsDefault" data-i18n="restoreDefault">↺ Restore built-in list</button>
       <button class="btn sm" id="songsCancel" data-i18n="cancel">Cancel</button>
@@ -593,10 +638,15 @@ const I18N = {
     docTitle: 'Karaoke Roulette', title: 'Karaoke Roulette', sub: '♠ ♥ Spin · Sing · Repeat ♦ ♣',
     stats: '📊 Stats', soundToggle: 'Toggle sound', langBtn: 'עב', langAria: 'עברית',
     house: '🎲 The House', songbookH: 'Song book', editSongs: '✏️ Edit songs', songbookTitle: '🎵 The Song Book',
-    songsHelp: 'One song per line: the song name, then | and its YouTube link. Example:  Queen - Bohemian Rhapsody | https://youtu.be/9Lxm0iSnKNc',
+    songsHelp: 'Add a song with its name and YouTube link. Click any name in the list to rename it.',
+    songNamePh: 'Song name, e.g. Queen - Bohemian Rhapsody', songNameAria: 'Song name', songLinkPh: 'YouTube link',
+    addSong: '➕ Add', searchSongs: '🔍 Search songs', songsShown: '{shown} of {n}', songsCountH: '{n} songs',
+    needName: 'Give the song a name', needLink: "That isn't a YouTube video link", dupSong: 'That video is already in the song book',
+    songAdded: '✓ Added "{song}"', songRemoved: 'Removed "{song}"', undo: '↶ Undo', sungBadge: '✓ sung', removeSong: 'Remove song',
+    noMatches: 'No songs match your search', askDiscard: 'Discard your changes to the song book?', restored: 'Built-in list restored — press Save to keep it',
     restoreDefault: '↺ Restore built-in list', save: '💾 Save',
-    songsSaved: '🎵 Song book saved: {n} songs', songsBad: 'No YouTube link found on line(s): {lines}', songsEmpty: 'Add at least one song',
-    songsCount: '{n} songs in the editor', askRestore: 'Replace your song list with the built-in list?',
+    songsSaved: '🎵 Song book saved: {n} songs', songsEmpty: 'Add at least one song',
+    askRestore: 'Replace your song list with the built-in list?',
     noSongs: 'The song book is empty — add some songs.',
     playersH: 'Players at the table', namePh: 'Name (comma-separate several)', add: 'Add',
     noPlayers: 'No players yet — add the brave souls.', remove: 'Remove {name}', performances: 'Performances',
@@ -617,7 +667,7 @@ const I18N = {
     info: '<b>{total}</b> songs · <b>{played}</b> performed · <b>{left}</b> left',
     allSung: 'Every song has been sung! Reset songs in Stats or turn off "No repeat songs"',
     noOtherSongs: 'No other songs to pick from', needPlaylist: 'Add some songs to the song book first', needPlayers: 'Add some players first',
-    spinning: '🎰 Round and round she goes…', songPicked: '🎵 "{song}" — now, who will sing it?', nobodyLeft: 'Nobody else is left at the table to swap in',
+    spinning: '🎰 Round and round she goes…', performersPicked: '🎤 {names} — now, which song?', nobodyLeft: 'Nobody else is left at the table to swap in',
     announce: '★ {names} — "{song}" ★',
     fairOn: '🍀 Fair odds ON — fresh voices get better odds', fairOff: 'Fair odds OFF — everyone has equal odds',
     applause: '👏 Big applause! Pull the lever for the next round',
@@ -637,10 +687,15 @@ const I18N = {
     docTitle: 'רולטת קריוקי', title: 'רולטת קריוקי', sub: '♠ ♥ מסובבים · שרים · חוזר חלילה ♦ ♣',
     stats: '📊 סטטיסטיקה', soundToggle: 'הפעלה או השתקה של צלילים', langBtn: 'EN', langAria: 'English',
     house: '🎲 הבית', songbookH: 'ספר השירים', editSongs: '✏️ עריכת שירים', songbookTitle: '🎵 ספר השירים',
-    songsHelp: 'שיר אחד בכל שורה: שם השיר, ואחריו | והקישור ליוטיוב. לדוגמה:  מטריקס - מור | https://youtu.be/psSsW5v_61w',
+    songsHelp: 'הוסיפו שיר עם שם וקישור ליוטיוב. לחצו על שם ברשימה כדי לשנות אותו.',
+    songNamePh: 'שם השיר, לדוגמה: מטריקס - מור', songNameAria: 'שם השיר', songLinkPh: 'קישור ליוטיוב',
+    addSong: '➕ הוספה', searchSongs: '🔍 חיפוש שירים', songsShown: '{shown} מתוך {n}', songsCountH: '{n} שירים',
+    needName: 'תנו לשיר שם', needLink: 'זה לא קישור לסרטון ביוטיוב', dupSong: 'הסרטון הזה כבר בספר השירים',
+    songAdded: '✓ נוסף "{song}"', songRemoved: 'הוסר "{song}"', undo: '↶ החזרה', sungBadge: '✓ בוצע', removeSong: 'הסרת שיר',
+    noMatches: 'אין שירים שמתאימים לחיפוש', askDiscard: 'לבטל את השינויים בספר השירים?', restored: 'הרשימה המובנית שוחזרה — לחצו שמירה כדי לשמור',
     restoreDefault: '↺ שחזור הרשימה המובנית', save: '💾 שמירה',
-    songsSaved: '🎵 ספר השירים נשמר: {n} שירים', songsBad: 'לא נמצא קישור יוטיוב בשורות: {lines}', songsEmpty: 'הוסיפו לפחות שיר אחד',
-    songsCount: '{n} שירים בעורך', askRestore: 'להחליף את רשימת השירים שלכם ברשימה המובנית?',
+    songsSaved: '🎵 ספר השירים נשמר: {n} שירים', songsEmpty: 'הוסיפו לפחות שיר אחד',
+    askRestore: 'להחליף את רשימת השירים שלכם ברשימה המובנית?',
     noSongs: 'ספר השירים ריק — הוסיפו שירים.',
     playersH: 'השחקנים סביב השולחן', namePh: 'שם (אפשר כמה, מופרדים בפסיק)', add: 'הוספה',
     noPlayers: 'אין עדיין שחקנים — הוסיפו את האמיצים.', remove: 'הסרת {name}', performances: 'הופעות',
@@ -660,7 +715,7 @@ const I18N = {
     info: '<b>{total}</b> שירים · <b>{played}</b> בוצעו · <b>{left}</b> נותרו',
     allSung: 'כל השירים כבר בוצעו! החזירו שירים בסטטיסטיקה או כבו את "בלי שירים חוזרים"',
     noOtherSongs: 'אין שירים אחרים לבחור מהם', needPlaylist: 'קודם הוסיפו שירים לספר השירים', needPlayers: 'קודם הוסיפו שחקנים',
-    spinning: '🎰 הגלגל מסתובב…', songPicked: '🎵 "{song}" — ועכשיו, מי ישיר את זה?', nobodyLeft: 'לא נשאר אף אחד אחר להחליף איתו',
+    spinning: '🎰 הגלגל מסתובב…', performersPicked: '🎤 {names} — ועכשיו, איזה שיר?', nobodyLeft: 'לא נשאר אף אחד אחר להחליף איתו',
     announce: '★ {names} — "{song}" ★',
     fairOn: '🍀 סיכויים הוגנים פועל — קולות חדשים מקבלים סיכוי גבוה יותר', fairOff: 'סיכויים הוגנים כבוי — לכולם סיכוי שווה',
     applause: '👏 מחיאות כפיים! משכו בידית לסיבוב הבא',
@@ -704,7 +759,7 @@ const t = (key, vars = {}) => {
 
 let current = { song: null, performers: [] };
 let spinning = false;
-const SONG_TO_PERFORMERS_PAUSE = 900; // ms between the song reel stopping and the performer reels starting
+const PERFORMERS_TO_SONG_PAUSE = 900; // ms between the last performer reel stopping and the song reel starting
 const FAIR_FACTOR = 0.4; // each extra performance above the least-performed player multiplies odds by this
 
 const $ = id => document.getElementById(id);
@@ -791,50 +846,112 @@ function videoId(link) {
   } catch (e) {}
   return /^[\w-]{11}$/.test(s) ? s : null;
 }
-function parseSongs(text) {
-  const songs = [], bad = [], seenIds = new Set();
-  text.split('\n').forEach((line, i) => {
-    const l = line.trim();
-    if (!l || l.startsWith('#')) return;
-    const cut = l.lastIndexOf('|');
-    const title = cut >= 0 ? l.slice(0, cut).trim() : '';
-    const id = videoId(cut >= 0 ? l.slice(cut + 1) : l);
-    if (!id) { bad.push(i + 1); return; }
-    if (!seenIds.has(id)) { seenIds.add(id); songs.push({ id, title }); }
-  });
-  return { songs, bad };
+const sameSongs = (a, b) => a.length === b.length && a.every((s, i) => s.id === b[i].id && s.title === b[i].title);
+
+// The editor works on a draft copy; nothing changes until Save
+let draft = [], draftDirty = false, lastRemoved = null;
+const ytUrl = id => `https://www.youtube.com/watch?v=${encodeURIComponent(id)}`;
+function songRow(s) {
+  const url = ytUrl(s.id);
+  return `<li class="song-row" data-id="${esc(s.id)}">
+    <a class="sr-thumb" href="${url}" target="_blank" rel="noopener" tabindex="-1"><img src="${thumb(s.id)}" alt="" loading="lazy"></a>
+    <input type="text" class="sr-title" dir="auto" value="${esc(s.title)}" placeholder="${esc(t('mystery'))}" aria-label="${esc(t('songNameAria'))}">
+    ${state.played.includes(s.id) ? `<span class="sr-sung">${esc(t('sungBadge'))}</span>` : ''}
+    <a class="btn sm" href="${url}" target="_blank" rel="noopener" title="${esc(t('openYt'))}" aria-label="${esc(t('openYt'))}">▶</a>
+    <button class="btn sm" type="button" data-del title="${esc(t('removeSong'))}" aria-label="${esc(t('removeSong'))}">🗑</button>
+  </li>`;
 }
-const songsToText = list => list.map(s => `${s.title} | https://youtu.be/${s.id}`).join('\n');
-function songsStatus(key, vars, err = false) {
-  $('songsStatus').textContent = t(key, vars);
-  $('songsStatus').classList.toggle('err', err);
+function renderSongList() {
+  $('songList').innerHTML = draft.map(songRow).join('') + `<li class="empty sr-none hidden">${esc(t('noMatches'))}</li>`;
+  filterSongs();
+}
+function filterSongs() {
+  const q = $('songSearch').value.trim().toLowerCase();
+  const byId = new Map(draft.map(s => [s.id, s]));
+  let shown = 0;
+  $('songList').querySelectorAll('.song-row').forEach(li => {
+    const hit = !q || (byId.get(li.dataset.id)?.title || '').toLowerCase().includes(q);
+    li.classList.toggle('hidden', !hit);
+    if (hit) shown++;
+  });
+  $('songList').querySelector('.sr-none').classList.toggle('hidden', shown > 0 || !q);
+  $('songsShown').textContent = q ? t('songsShown', { shown, n: draft.length }) : '';
+  $('songsCount').textContent = t('songsCountH', { n: draft.length });
+}
+function songsStatus(key, vars = {}, err = false, undo = false) {
+  const el = $('songsStatus');
+  el.innerHTML = key ? esc(t(key, vars)) + (undo ? ` <button class="btn sm" type="button" data-undo-remove>${esc(t('undo'))}</button>` : '') : '';
+  el.classList.toggle('err', err);
+}
+function flashRow(id) {
+  const li = $('songList').querySelector(`.song-row[data-id="${CSS.escape(id)}"]`);
+  if (!li) return;
+  li.scrollIntoView({ block: 'nearest' });
+  li.classList.remove('flash'); void li.offsetWidth; li.classList.add('flash');
 }
 function openSongs() {
-  $('songsText').value = songsToText(state.songs);
-  songsStatus('songsCount', { n: state.songs.length });
+  draft = state.songs.map(s => ({ ...s })); draftDirty = false; lastRemoved = null;
+  $('songSearch').value = ''; $('newTitle').value = ''; $('newLink').value = '';
+  songsStatus(null);
+  renderSongList();
   $('songsModal').classList.remove('hidden');
-  $('songsText').focus();
+  $('songList').scrollTop = 0;
+  $('newTitle').focus();
+}
+function closeSongs(force = false) {
+  const hide = () => $('songsModal').classList.add('hidden');
+  if (draftDirty && !force) ask(t('askDiscard'), hide); else hide();
 }
 $('editSongsBtn').addEventListener('click', openSongs);
-$('songsText').addEventListener('input', () => {
-  const { songs, bad } = parseSongs($('songsText').value);
-  bad.length ? songsStatus('songsBad', { lines: bad.join(', ') }, true) : songsStatus('songsCount', { n: songs.length });
+$('addSongForm').addEventListener('submit', e => {
+  e.preventDefault();
+  const title = $('newTitle').value.trim(), id = videoId($('newLink').value);
+  if (!title) { songsStatus('needName', {}, true); return $('newTitle').focus(); }
+  if (!id) { songsStatus('needLink', {}, true); return $('newLink').focus(); }
+  if (draft.some(s => s.id === id)) {
+    songsStatus('dupSong', {}, true);
+    $('songSearch').value = ''; filterSongs(); return flashRow(id);
+  }
+  draft.unshift({ id, title }); draftDirty = true; lastRemoved = null;
+  $('songSearch').value = ''; renderSongList(); flashRow(id);
+  $('newTitle').value = ''; $('newLink').value = ''; $('newTitle').focus();
+  songsStatus('songAdded', { song: title }); sfx.click();
 });
+$('songList').addEventListener('input', e => {
+  const input = e.target.closest('.sr-title'); if (!input) return;
+  const s = draft.find(x => x.id === input.closest('.song-row').dataset.id);
+  if (s) { s.title = input.value; draftDirty = true; }
+});
+$('songList').addEventListener('click', e => {
+  const b = e.target.closest('[data-del]'); if (!b) return;
+  const li = b.closest('.song-row'), i = draft.findIndex(s => s.id === li.dataset.id);
+  if (i < 0) return;
+  lastRemoved = { song: draft[i], index: i };
+  draft.splice(i, 1); draftDirty = true; li.remove(); filterSongs();
+  songsStatus('songRemoved', { song: songName(lastRemoved.song) }, false, true);
+});
+$('songsStatus').addEventListener('click', e => {
+  if (!e.target.closest('[data-undo-remove]') || !lastRemoved) return;
+  draft.splice(Math.min(lastRemoved.index, draft.length), 0, lastRemoved.song);
+  const id = lastRemoved.song.id; lastRemoved = null;
+  renderSongList(); flashRow(id); songsStatus(null);
+});
+$('songSearch').addEventListener('input', filterSongs);
 $('songsSave').addEventListener('click', () => {
-  const { songs, bad } = parseSongs($('songsText').value);
-  if (bad.length) return songsStatus('songsBad', { lines: bad.join(', ') }, true);
+  const songs = draft.map(s => ({ id: s.id, title: s.title.trim() }));
   if (!songs.length) return songsStatus('songsEmpty', {}, true);
-  state.songs = songs; state.customSongs = songsToText(songs) !== songsToText(DEFAULT_SONGS);
+  state.songs = songs; state.customSongs = !sameSongs(songs, DEFAULT_SONGS);
   if (current.song && !songs.some(s => s.id === current.song.id)) { current = { song: null, performers: current.performers }; renderSongReelIdle(); updateButtons(); }
   save(); updatePlaylistInfo();
-  $('songsModal').classList.add('hidden');
+  closeSongs(true);
   say('songsSaved', { n: songs.length });
 });
 $('songsDefault').addEventListener('click', () => ask(t('askRestore'), () => {
-  $('songsText').value = songsToText(DEFAULT_SONGS);
-  songsStatus('songsCount', { n: DEFAULT_SONGS.length });
+  draft = DEFAULT_SONGS.map(s => ({ ...s })); draftDirty = true; lastRemoved = null;
+  $('songSearch').value = ''; renderSongList(); $('songList').scrollTop = 0;
+  songsStatus('restored');
 }));
-for (const id of ['songsClose', 'songsCancel']) $(id).addEventListener('click', () => $('songsModal').classList.add('hidden'));
+for (const id of ['songsClose', 'songsCancel']) $(id).addEventListener('click', () => closeSongs());
 
 function updatePlaylistInfo() {
   const total = state.songs.length;
@@ -955,13 +1072,13 @@ async function spinAll() {
   const perfs = pickPerformers(reelCount, []);
   spinning = true; updateButtons(); pullLever();
   say('spinning');
-  // Song first, a short dramatic pause, then the performers
-  await spinReel($('songReel'), songFillers(22), songItem(song), 2100);
-  say('songPicked', { song: songName(song) });
-  await new Promise(r => setTimeout(r, SONG_TO_PERFORMERS_PAUSE));
+  // Performers first, a short dramatic pause, then the song
   const jobs = [];
   for (let i = 0; i < reelCount; i++) jobs.push(spinReel(perfReel(i), perfFillers(14 + i * 5), perfItem(perfs[i]), 1900 + i * 450));
   await Promise.all(jobs);
+  say('performersPicked', { names: names(perfs) });
+  await new Promise(r => setTimeout(r, PERFORMERS_TO_SONG_PAUSE));
+  await spinReel($('songReel'), songFillers(22), songItem(song), 2100);
   current = { song, performers: perfs };
   spinning = false; sfx.jackpot(); coins(); announce(); updateButtons();
 }
@@ -1033,6 +1150,7 @@ function applyLang() {
   $('langBtn').setAttribute('aria-label', t('langAria'));
   renderParticipants(); updatePlaylistInfo(); updateButtons(); rerenderTicker();
   if (!$('statsModal').classList.contains('hidden')) renderStats();
+  if (!$('songsModal').classList.contains('hidden')) { renderSongList(); songsStatus(null); }
   if (stageEntry && !$('stageModal').classList.contains('hidden')) $('stagePerf').textContent = names(stageEntry.performers);
 }
 $('langBtn').addEventListener('click', () => {
@@ -1157,12 +1275,12 @@ let onYes = null;
 function ask(text, fn) { $('confirmText').textContent = text; onYes = fn; $('confirmModal').classList.remove('hidden'); $('confirmYes').focus(); }
 $('confirmNo').addEventListener('click', () => $('confirmModal').classList.add('hidden'));
 $('confirmYes').addEventListener('click', () => { $('confirmModal').classList.add('hidden'); onYes && onYes(); onYes = null; });
-for (const id of ['statsModal', 'songsModal', 'confirmModal']) $(id).addEventListener('click', e => { if (e.target.id === id) $(id).classList.add('hidden'); });
+for (const id of ['statsModal', 'confirmModal']) $(id).addEventListener('click', e => { if (e.target.id === id) $(id).classList.add('hidden'); });
 document.addEventListener('keydown', e => {
   if (e.key !== 'Escape') return;
   if (!$('confirmModal').classList.contains('hidden')) $('confirmModal').classList.add('hidden');
   else if (!$('statsModal').classList.contains('hidden')) $('statsModal').classList.add('hidden');
-  else if (!$('songsModal').classList.contains('hidden')) $('songsModal').classList.add('hidden');
+  else if (!$('songsModal').classList.contains('hidden')) closeSongs();
 });
 
 /* ================= Init ================= */
