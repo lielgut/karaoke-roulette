@@ -1,0 +1,1171 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Karaoke Roulette</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bungee&family=Bungee+Shade&family=Limelight&family=Secular+One&family=Suez+One&family=Rubik:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --gold:#f5c542; --gold-2:#c9971c; --gold-3:#fff1b8; --gold-dark:#7a5a0c;
+  --red:#c1121f; --red-2:#e5383b; --red-dark:#5c0611;
+  --felt:#0e6b43; --felt-dark:#063d27;
+  --ink:#1a0608; --ivory:#fffaf0;
+  /* Latin display faces have no Hebrew glyphs, so Hebrew falls through to Secular One / Suez One */
+  --display:"Bungee","Secular One","Impact",sans-serif;
+  --shade:"Bungee Shade","Secular One","Impact",sans-serif;
+  --fancy:"Limelight","Suez One",Georgia,serif;
+}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;min-height:100%}
+body{
+  font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,"Rubik",sans-serif;
+  color:var(--gold-3);
+  background:
+    radial-gradient(ellipse at 50% -20%, rgba(255,90,90,.28), transparent 60%),
+    repeating-linear-gradient(45deg, rgba(245,197,66,.04) 0 2px, transparent 2px 24px),
+    repeating-linear-gradient(-45deg, rgba(245,197,66,.04) 0 2px, transparent 2px 24px),
+    radial-gradient(ellipse at center, #4d0812 0%, #1b0206 78%);
+  background-attachment:fixed;
+  overflow-x:clip;
+}
+:lang(he) body{font-family:"Rubik",system-ui,sans-serif}
+:lang(he) .marquee .sub,:lang(he) .reel-label,:lang(he) .ctl-label,:lang(he) .now,:lang(he) .card h3,:lang(he) .panel h3{letter-spacing:0}
+button,input,select{font:inherit}
+button{cursor:pointer}
+button:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.hidden{display:none!important}
+
+/* ---------- Marquee header ---------- */
+.top{display:flex;align-items:center;justify-content:center;gap:16px;padding:22px 16px 6px;position:relative}
+.marquee{
+  position:relative;text-align:center;padding:18px 42px 14px;
+  background:linear-gradient(180deg,#7a0a16,#3d0309);
+  border:5px solid var(--gold);border-radius:18px;
+  box-shadow:0 0 0 3px var(--red-dark),0 0 0 6px var(--gold-2),0 10px 40px rgba(0,0,0,.6),inset 0 0 30px rgba(0,0,0,.6);
+}
+.marquee h1{
+  margin:0;font-family:var(--shade);font-weight:400;
+  font-size:clamp(28px,5.4vw,58px);line-height:1.05;color:var(--gold);
+  text-shadow:0 0 12px rgba(245,197,66,.7),0 3px 0 var(--gold-dark);letter-spacing:1px;
+}
+.marquee .sub{font-family:var(--fancy);color:#ffd6d6;font-size:15px;margin-top:4px;letter-spacing:2px}
+.bulbs{position:absolute;left:14px;right:14px;display:flex;justify-content:space-between;pointer-events:none}
+.bulbs.t{top:-9px}.bulbs.b{bottom:-9px}
+.bulb{width:12px;height:12px;border-radius:50%;background:#ffe9a3;box-shadow:0 0 8px 3px rgba(255,220,120,.9);animation:blink 1.1s infinite steps(1)}
+.bulb:nth-child(even){animation-delay:.55s}
+@keyframes blink{50%{background:#6b4a10;box-shadow:none}}
+.top-actions{position:absolute;inset-inline-end:16px;top:18px;display:flex;gap:8px}
+@media (max-width:1180px){.top{flex-direction:column;padding-top:26px}.top-actions{position:static}}
+
+/* ---------- Buttons ---------- */
+.btn{
+  border:2px solid var(--gold);border-radius:12px;padding:10px 16px;min-height:44px;
+  background:linear-gradient(180deg,#2a0508,#120103);color:var(--gold);
+  font-family:var(--display);font-size:14px;letter-spacing:.5px;
+  box-shadow:0 3px 0 var(--gold-dark);transition:transform .08s,filter .15s;
+}
+.btn:hover:not(:disabled){filter:brightness(1.25)}
+.btn:active:not(:disabled){transform:translateY(2px);box-shadow:0 1px 0 var(--gold-dark)}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+.btn.gold{background:linear-gradient(180deg,#ffe48a,#d9a521 55%,#a87910);color:#3a1a00;border-color:#fff1b8;box-shadow:0 3px 0 #6b4a05}
+.btn.red{background:linear-gradient(180deg,#ff5a5f,#c1121f 55%,#7d0a14);color:#fff;border-color:#ffb3b3;box-shadow:0 4px 0 #4a040b}
+.btn.green{background:linear-gradient(180deg,#43d17f,#0e8a4b 55%,#065c31);color:#fff;border-color:#b6f5cf;box-shadow:0 4px 0 #033a1f}
+.btn.big{font-size:20px;padding:14px 26px;border-radius:16px}
+.btn.icon{width:44px;padding:0;font-size:18px}
+.btn.lang{width:auto;padding:0 12px;font-size:15px}
+.btn.sm{font-size:12px;padding:6px 10px;min-height:34px;border-radius:9px}
+
+/* ---------- Layout ---------- */
+.layout{display:grid;grid-template-columns:minmax(0,340px) minmax(0,1fr);gap:22px;max-width:1240px;margin:18px auto 40px;padding:0 16px;align-items:start}
+@media (max-width:900px){.layout{grid-template-columns:minmax(0,1fr)}.setup{order:2}}
+
+.panel{
+  background:radial-gradient(ellipse at top,var(--felt),var(--felt-dark));
+  border:4px solid var(--gold-2);border-radius:18px;padding:18px;
+  box-shadow:inset 0 0 0 2px rgba(0,0,0,.35),inset 0 0 40px rgba(0,0,0,.45),0 10px 30px rgba(0,0,0,.5);
+}
+.panel h2{margin:0 0 12px;font-family:var(--display);font-weight:400;font-size:20px;color:var(--gold)}
+.panel h3{margin:18px 0 8px;font-family:var(--fancy);font-weight:400;font-size:17px;color:#fff;letter-spacing:1px}
+.panel h3:first-of-type{margin-top:4px}
+.row{display:flex;gap:8px}
+.row>input{flex:1}
+input[type=text],input[type=password]{
+  width:100%;min-height:44px;padding:9px 12px;border-radius:10px;font-size:16px;
+  border:2px solid rgba(245,197,66,.55);background:rgba(0,0,0,.35);color:#fff;
+}
+input::placeholder{color:rgba(255,255,255,.45)}
+.hint{font-size:13px;color:#cfe9dc;margin:6px 0 0}
+.hint b{color:var(--gold)}
+details{margin-top:8px;font-size:14px}
+summary{cursor:pointer;color:#cfe9dc}
+details input{margin-top:8px}
+.songs-text{width:100%;min-height:52vh;margin-top:10px;padding:12px;border-radius:10px;resize:vertical;
+  font:14px/1.6 ui-monospace,Menlo,Consolas,monospace;color:#fff;background:rgba(0,0,0,.4);border:2px solid rgba(245,197,66,.55);
+  unicode-bidi:plaintext;white-space:pre;overflow:auto}
+.songs-status.err{color:#ffb3b3}
+
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.chip{
+  display:inline-flex;align-items:center;gap:6px;padding-block:4px;padding-inline:12px 4px;border-radius:999px;
+  background:linear-gradient(180deg,#fff,#e9e2cf);color:var(--ink);font-weight:600;font-size:14px;
+  box-shadow:0 2px 0 rgba(0,0,0,.4);
+}
+.chip small{background:var(--red);color:#fff;border-radius:999px;padding:0 7px;font-size:12px;line-height:20px}
+.chip button{border:0;background:rgba(0,0,0,.12);border-radius:50%;width:26px;height:26px;color:var(--ink);font-size:15px;line-height:1}
+.chip button:hover{background:var(--red);color:#fff}
+.empty{font-size:14px;color:#cfe9dc;font-style:italic}
+
+/* ---------- Slot machine ---------- */
+.machine-wrap{position:relative;padding-inline-end:56px}
+@media (max-width:640px){.machine-wrap{padding-inline-end:0}.lever{display:none}}
+.machine{
+  position:relative;border-radius:26px 26px 18px 18px;padding:18px 18px 22px;
+  background:linear-gradient(180deg,#d42a36 0%,#9b0c19 40%,#5c0611 100%);
+  border:6px solid var(--gold);
+  box-shadow:0 0 0 4px var(--gold-dark),0 18px 50px rgba(0,0,0,.65),inset 0 2px 0 rgba(255,255,255,.35),inset 0 -12px 30px rgba(0,0,0,.4);
+}
+.machine-top{
+  text-align:center;font-family:var(--display);color:var(--gold);font-size:clamp(16px,2.6vw,24px);
+  background:linear-gradient(180deg,#1c0204,#3b050b);border:3px solid var(--gold-2);border-radius:12px;
+  padding:8px;margin-bottom:16px;text-shadow:0 0 10px rgba(245,197,66,.8);overflow:hidden;white-space:nowrap;
+}
+.machine-top span{display:inline-block;animation:glow 1.6s ease-in-out infinite}
+@keyframes glow{50%{color:#fff6d0;text-shadow:0 0 18px #ffd34d,0 0 30px #ff9d00}}
+.reel-label{font-family:var(--fancy);color:#ffe3e3;font-size:15px;letter-spacing:2px;margin:6px 4px 6px}
+.cabinet{
+  background:linear-gradient(180deg,#2b0306,#120103);border:3px solid var(--gold-2);border-radius:16px;padding:14px;
+  box-shadow:inset 0 0 24px rgba(0,0,0,.8);
+}
+.perf-reels{display:grid;gap:12px;grid-template-columns:repeat(var(--n,3),minmax(0,1fr))}
+@media (max-width:520px){.perf-reels{grid-template-columns:minmax(0,1fr)}}
+.reel-col{display:flex;flex-direction:column;gap:8px;align-items:stretch}
+.reel{--h:74px;position:relative;border-radius:12px;padding:5px;background:linear-gradient(180deg,var(--gold-3),var(--gold-2) 50%,var(--gold-dark));box-shadow:0 4px 10px rgba(0,0,0,.6)}
+.reel.song{--h:104px}
+.window{
+  position:relative;height:calc(var(--h) * 1.7);overflow:hidden;border-radius:8px;
+  background:linear-gradient(180deg,#bdb3a0 0%,var(--ivory) 30%,var(--ivory) 70%,#bdb3a0 100%);
+}
+.window::after{content:"";position:absolute;inset:0;pointer-events:none;
+  background:linear-gradient(180deg,rgba(0,0,0,.55),transparent 28%,transparent 72%,rgba(0,0,0,.55));
+  box-shadow:inset 0 0 14px rgba(0,0,0,.5)}
+.strip{position:absolute;left:0;right:0;top:0;will-change:transform}
+.reel.spinning .strip{filter:blur(1.2px)}
+.item{height:var(--h);display:flex;align-items:center;justify-content:center;gap:12px;padding:0 12px;color:var(--ink);text-align:center;
+  font-family:var(--display);font-size:clamp(15px,2vw,21px);line-height:1.1;overflow:hidden;border-bottom:1px dashed rgba(0,0,0,.12)}
+.item span{overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;word-break:break-word}
+.item.ph{color:#b08a2a;font-size:30px}
+.song-item{justify-content:flex-start;text-align:start}
+.song-item img{height:calc(var(--h) - 22px);aspect-ratio:16/9;object-fit:cover;border-radius:6px;box-shadow:0 2px 6px rgba(0,0,0,.4);flex:none;background:#000}
+.song-item .t{font-size:clamp(14px,1.9vw,20px);overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.payline{position:absolute;left:-2px;right:-2px;top:50%;height:0;border-top:2px solid rgba(193,18,31,.55);pointer-events:none}
+.payline::before,.payline::after{content:"";position:absolute;top:-9px;border:8px solid transparent}
+.payline::before{left:-6px;border-left:11px solid var(--red-2)}
+.payline::after{right:-6px;border-right:11px solid var(--red-2)}
+.reel.win{animation:win .6s ease-in-out 3}
+@keyframes win{50%{box-shadow:0 0 0 3px #fff6d0,0 0 30px 8px #ffd34d}}
+.respin{align-self:center}
+.song-wrap{display:flex;flex-direction:column;gap:8px;margin-bottom:8px}
+
+.controls{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:14px;margin-top:16px}
+.ctl-group{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.ctl-label{font-family:var(--fancy);color:#ffe3e3;font-size:14px;letter-spacing:1px}
+.chip-btn{
+  width:48px;height:48px;border-radius:50%;font-family:var(--display);font-size:18px;color:#fff;
+  border:4px dashed rgba(255,255,255,.85);background:radial-gradient(circle,#2a2a2a 0 52%,#111 53%);
+  box-shadow:0 0 0 3px #111,0 4px 0 #000;transition:transform .15s;
+}
+.chip-btn[data-n="1"]{background:radial-gradient(circle,#1f5fbf 0 52%,#103a7a 53%);box-shadow:0 0 0 3px #103a7a,0 4px 0 #000}
+.chip-btn[data-n="2"]{background:radial-gradient(circle,#13883f 0 52%,#095225 53%);box-shadow:0 0 0 3px #095225,0 4px 0 #000}
+.chip-btn[data-n="3"]{background:radial-gradient(circle,#c1121f 0 52%,#6d0711 53%);box-shadow:0 0 0 3px #6d0711,0 4px 0 #000}
+.chip-btn[aria-pressed="true"]{transform:translateY(-5px) scale(1.08);border-color:var(--gold);box-shadow:0 0 0 3px var(--gold),0 0 18px var(--gold),0 6px 0 #000}
+.toggle{display:inline-flex;align-items:center;gap:8px;cursor:pointer;user-select:none;font-size:14px;color:#fff;min-height:44px}
+.toggle input{position:absolute;opacity:0;width:1px;height:1px}
+.toggle .sw{width:46px;height:26px;border-radius:999px;background:#2b0306;border:2px solid var(--gold-2);position:relative;transition:background .2s;flex:none}
+.toggle .sw::after{content:"";position:absolute;top:2px;inset-inline-start:2px;width:18px;height:18px;border-radius:50%;background:#bbb;transition:transform .2s,background .2s}
+.toggle input:checked+.sw{background:var(--felt)}
+.toggle input:checked+.sw::after{transform:translateX(20px);background:var(--gold)}
+[dir=rtl] .toggle input:checked+.sw::after{transform:translateX(-20px)}
+.toggle input:focus-visible+.sw{outline:3px solid var(--gold);outline-offset:2px}
+.actions{display:flex;justify-content:center;gap:14px;flex-wrap:wrap;margin-top:18px}
+
+.ticker{
+  margin-top:14px;padding:10px 14px;border-radius:10px;min-height:44px;text-align:center;
+  background:#0b0102;border:2px solid #3d2a05;color:#ffcc33;font-family:var(--display);font-size:14px;letter-spacing:1px;
+  text-shadow:0 0 8px rgba(255,190,40,.8);
+}
+.ticker.err{color:#ff6b6b;text-shadow:0 0 8px rgba(255,60,60,.8)}
+
+/* Lever */
+.lever{position:absolute;inset-inline-end:0;top:150px;width:48px;height:250px;cursor:pointer}
+.lever-base{position:absolute;left:4px;top:110px;width:40px;height:56px;border-radius:10px;background:linear-gradient(90deg,#7a5a0c,#f5c542,#7a5a0c);box-shadow:0 4px 10px rgba(0,0,0,.6)}
+.lever-arm{position:absolute;left:19px;top:0;width:10px;height:138px;transform-origin:50% 100%;transition:transform .28s cubic-bezier(.5,0,.5,1);
+  background:linear-gradient(90deg,#999,#fff,#888);border-radius:5px}
+.lever-ball{position:absolute;left:-14px;top:-30px;width:38px;height:38px;border-radius:50%;
+  background:radial-gradient(circle at 35% 30%,#ff9a9a,#e5383b 40%,#7d0a14);box-shadow:0 4px 10px rgba(0,0,0,.6)}
+.lever.pulled .lever-arm{transform:scaleY(-.75)}
+.lever:hover .lever-ball{filter:brightness(1.15)}
+
+/* ---------- Modals ---------- */
+.modal{position:fixed;inset:0;z-index:50;background:rgba(10,0,2,.82);display:flex;align-items:flex-start;justify-content:center;padding:28px 14px;overflow:auto;backdrop-filter:blur(3px)}
+.sheet{
+  width:min(980px,100%);border-radius:20px;padding:20px;position:relative;
+  background:radial-gradient(ellipse at top,#16784d,var(--felt-dark));
+  border:5px solid var(--gold);box-shadow:0 0 0 4px var(--gold-dark),0 20px 60px rgba(0,0,0,.7);
+}
+.sheet h2{margin:0;font-family:var(--display);font-weight:400;color:var(--gold);font-size:26px}
+.close-x{position:absolute;top:12px;inset-inline-end:12px}
+.stage-head{text-align:center;margin-bottom:14px}
+.now{font-family:var(--fancy);color:#ffe3e3;letter-spacing:3px;font-size:16px}
+.stage-perf{font-family:var(--display);font-size:clamp(22px,4vw,38px);color:var(--gold);text-shadow:0 0 14px rgba(245,197,66,.7);line-height:1.15}
+.stage-song{font-size:17px;color:#fff;margin-top:4px}
+.yt-card{position:relative;display:block;aspect-ratio:16/9;width:min(720px,100%);margin:0 auto;border-radius:12px;overflow:hidden;
+  border:4px solid var(--gold-2);background:#000;box-shadow:0 10px 30px rgba(0,0,0,.6)}
+.yt-card img{width:100%;height:100%;object-fit:cover;display:block;transition:transform .3s}
+.yt-card:hover img{transform:scale(1.04)}
+.yt-card .play{position:absolute;inset:0;margin:auto;width:96px;height:68px;border-radius:18px;background:#e00;color:#fff;font-size:34px;
+  display:grid;place-items:center;box-shadow:0 6px 20px rgba(0,0,0,.6);transition:transform .2s}
+.yt-card:hover .play{transform:scale(1.1)}
+.watch-hint{text-align:center;margin-top:10px;font-size:14px}
+.stage-actions{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin-top:14px}
+a.btn{text-decoration:none;display:inline-flex;align-items:center}
+
+.stats-grid{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:18px;margin-top:14px}
+@media (max-width:760px){.stats-grid{grid-template-columns:minmax(0,1fr)}}
+.card{background:rgba(0,0,0,.28);border:2px solid rgba(245,197,66,.4);border-radius:14px;padding:14px}
+.card h3{margin:0 0 10px;font-family:var(--fancy);font-weight:400;color:#fff;font-size:18px;letter-spacing:1px}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th{text-align:start;font-weight:600;color:var(--gold);font-size:13px;padding:6px 6px;border-bottom:1px solid rgba(245,197,66,.4)}
+td{padding:8px 6px;border-bottom:1px solid rgba(255,255,255,.08);vertical-align:middle}
+td.num,th.num{text-align:end;white-space:nowrap;font-variant-numeric:tabular-nums}
+.bar{height:10px;border-radius:5px;background:rgba(255,255,255,.1);overflow:hidden;min-width:60px}
+.bar>div{height:100%;background:linear-gradient(90deg,var(--gold-2),var(--gold))}
+.hist{list-style:none;margin:0;padding:0;max-height:380px;overflow:auto}
+.hist li{display:flex;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid rgba(255,255,255,.08)}
+.hist img{width:64px;aspect-ratio:16/9;object-fit:cover;border-radius:5px;flex:none}
+.hist .meta{flex:1;font-size:14px;line-height:1.3}
+.hist .meta b{color:#fff;display:block}
+.hist .meta span{color:#cfe9dc}
+.stats-actions{display:flex;gap:10px;flex-wrap:wrap;justify-content:flex-end;margin-top:16px}
+
+/* Coins */
+.coin{position:fixed;top:-40px;z-index:60;font-size:28px;pointer-events:none;animation:fall linear forwards}
+@keyframes fall{to{transform:translateY(110vh) rotate(720deg)}}
+
+/* Confirm dialog */
+.dialog{max-width:440px;text-align:center}
+.dialog p{color:#fff;font-size:16px}
+
+/* ---------- Fit everything in one screen (desktop / tablet landscape) ---------- */
+@media (min-width:901px) and (min-height:520px){
+  html,body{height:100%}
+  body{height:100dvh;display:flex;flex-direction:column;overflow:hidden}
+  .top{flex:none;flex-direction:row;padding:max(14px,1.8vh) 16px 0}
+  .top-actions{position:static}
+  @media (min-width:1180px){.top-actions{position:absolute;top:max(14px,1.8vh)}}
+  .marquee{padding:1.1vh 36px .9vh}
+  .marquee h1{font-size:clamp(22px,5vh,56px)}
+  .marquee .sub{font-size:clamp(11px,1.6vh,15px);margin-top:.2vh}
+  .layout{flex:1;min-height:0;width:100%;margin:1.6vh auto 1.4vh;grid-template-rows:minmax(0,1fr);align-items:stretch}
+  .setup{overflow:auto;padding:1.8vh 18px}
+  .panel h3{margin:1.6vh 0 .8vh}
+  .machine-wrap{display:flex;flex-direction:column;min-height:0}
+  .machine{flex:1;min-height:0;display:flex;flex-direction:column;padding:1.4vh 18px 1.6vh}
+  .machine-top{flex:none;font-size:clamp(14px,2.4vh,24px);padding:.6vh 8px;margin-bottom:1.2vh}
+  .cabinet{flex:1;min-height:0;display:flex;flex-direction:column;justify-content:center;padding:1.2vh 14px}
+  .song-wrap{gap:.8vh;margin-bottom:.6vh}
+  .reel-col{gap:.8vh}
+  .reel-label{font-size:clamp(12px,1.7vh,15px);margin:.3vh 4px}
+  .reel{--h:clamp(40px,6.6vh,74px)}
+  .reel.song{--h:clamp(48px,9.4vh,104px)}
+  .window{height:calc(var(--h) * 1.6)}
+  .item{font-size:clamp(13px,min(2vw,2.5vh),21px)}
+  .song-item .t{font-size:clamp(13px,min(1.9vw,2.4vh),20px)}
+  .btn.sm{min-height:30px;padding:4px 10px}
+  .controls{flex:none;margin-top:1.2vh;gap:10px}
+  .chip-btn{width:clamp(36px,5vh,48px);height:clamp(36px,5vh,48px);font-size:clamp(14px,2vh,18px)}
+  .toggle{min-height:36px}
+  .actions{flex:none;margin-top:1.2vh}
+  .btn.big{font-size:clamp(15px,2.3vh,20px);padding:clamp(8px,1.4vh,14px) 24px}
+  .ticker{flex:none;margin-top:1vh;padding:.7vh 14px;min-height:0}
+  .lever{top:28%}
+  .yt-card{width:min(720px,100%,calc((100dvh - 330px) * 16 / 9))}
+  .cabinet>*{flex:none}
+}
+@media (min-width:901px) and (min-height:520px) and (max-height:680px){
+  .marquee .sub{display:none}
+  .reel{--h:clamp(34px,6.6vh,74px)}
+  .reel.song{--h:clamp(40px,9vh,104px)}
+  .window{height:calc(var(--h) * 1.4)}
+  .reel-label{font-size:12px;margin:0 4px}
+  .machine-top{font-size:14px;margin-bottom:.8vh}
+}
+@media (min-width:901px) and (min-height:520px) and (max-height:600px){
+  .reel-label{display:none}
+}
+
+@media (prefers-reduced-motion:reduce){.bulb,.machine-top span,.reel.win{animation:none}.coin{display:none}}
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="marquee">
+    <div class="bulbs t" id="bulbsT"></div>
+    <h1 data-i18n="title">Karaoke Roulette</h1>
+    <div class="sub" data-i18n="sub">♠ ♥ Spin · Sing · Repeat ♦ ♣</div>
+    <div class="bulbs b" id="bulbsB"></div>
+  </div>
+  <div class="top-actions">
+    <button class="btn gold" id="statsBtn" data-i18n="stats">📊 Stats</button>
+    <button class="btn icon lang" id="langBtn">עב</button>
+    <button class="btn icon" id="soundBtn" data-i18n-aria="soundToggle" aria-label="Toggle sound">🔊</button>
+  </div>
+</header>
+
+<main class="layout">
+  <aside class="panel setup">
+    <h2 data-i18n="house">🎲 The House</h2>
+
+    <h3 data-i18n="songbookH">Song book</h3>
+    <p class="hint" id="playlistInfo"></p>
+    <div class="row" style="margin-top:10px"><button class="btn gold" id="editSongsBtn" data-i18n="editSongs">✏️ Edit songs</button></div>
+
+    <h3 data-i18n="playersH">Players at the table</h3>
+    <form class="row" id="addForm">
+      <input type="text" id="nameInput" dir="auto" data-i18n-ph="namePh" placeholder="Name (comma-separate several)" autocomplete="off">
+      <button class="btn gold" type="submit" data-i18n="add">Add</button>
+    </form>
+    <div class="chips" id="chips"></div>
+  </aside>
+
+  <section class="machine-wrap">
+    <div class="machine">
+      <div class="machine-top"><span data-i18n="jackpot">★ JACKPOT ★</span></div>
+      <div class="cabinet">
+        <div class="song-wrap">
+          <div class="reel-label" data-i18n="theSong">🎵 The song</div>
+          <div class="reel song" id="songReel"><div class="window"><div class="strip"></div></div><div class="payline"></div></div>
+          <button class="btn sm respin" id="respinSong" data-i18n="respinSong" disabled>↻ Respin song</button>
+        </div>
+        <div class="reel-label" data-i18n="thePerformers">🎤 The performers</div>
+        <div class="perf-reels" id="perfReels"></div>
+      </div>
+
+      <div class="controls">
+        <div class="ctl-group" role="group" data-i18n-aria="numPerformers" aria-label="Number of performers">
+          <span class="ctl-label" data-i18n="performers">Performers</span>
+          <button class="chip-btn" data-n="1" aria-pressed="false">1</button>
+          <button class="chip-btn" data-n="2" aria-pressed="false">2</button>
+          <button class="chip-btn" data-n="3" aria-pressed="false">3</button>
+        </div>
+        <div class="ctl-group">
+          <label class="toggle" data-i18n-title="fairTitle"><input type="checkbox" id="fairOdds"><span class="sw"></span><span data-i18n="fairOdds">🍀 Fair odds</span></label>
+          <label class="toggle" data-i18n-title="noRepeatsTitle"><input type="checkbox" id="noRepeats"><span class="sw"></span><span data-i18n="noRepeats">No repeat songs</span></label>
+        </div>
+      </div>
+
+      <div class="actions">
+        <button class="btn red big" id="spinBtn">🎰 SPIN</button>
+        <button class="btn green big" id="confirmBtn" data-i18n="sing" disabled>🎤 LET'S SING!</button>
+      </div>
+    </div>
+    <div class="lever" id="lever" data-i18n-title="leverTitle" data-i18n-aria="leverTitle" role="button" tabindex="0">
+      <div class="lever-base"></div>
+      <div class="lever-arm"><div class="lever-ball"></div></div>
+    </div>
+    <div class="ticker" id="ticker" aria-live="polite"></div>
+  </section>
+</main>
+
+<!-- Stage (video) -->
+<div class="modal hidden" id="stageModal" role="dialog" aria-modal="true">
+  <div class="sheet">
+    <div class="stage-head">
+      <div class="now" data-i18n="nowPerforming">🎤 NOW PERFORMING 🎤</div>
+      <div class="stage-perf" id="stagePerf"></div>
+      <div class="stage-song" id="stageSong" dir="auto"></div>
+    </div>
+    <a class="yt-card" id="ytCard" target="_blank" rel="noopener" data-i18n-aria="openYt"><img id="stageThumb" alt=""><span class="play" aria-hidden="true">▶</span></a>
+    <p class="hint watch-hint" data-i18n="watchHint"></p>
+    <div class="stage-actions">
+      <a class="btn gold" id="ytLink" target="_blank" rel="noopener" data-i18n="openYt">▶ Open on YouTube</a>
+      <button class="btn" id="swapSongBtn" data-i18n="differentSong">🎲 Different song</button>
+      <button class="btn green" id="doneBtn" data-i18n="done">✔ Done — next round</button>
+    </div>
+  </div>
+</div>
+
+<!-- Stats -->
+<div class="modal hidden" id="statsModal" role="dialog" aria-modal="true">
+  <div class="sheet">
+    <button class="btn icon close-x" id="statsClose" data-i18n-aria="close" aria-label="Close">✕</button>
+    <h2 data-i18n="leaderboard">📊 The Leaderboard</h2>
+    <div class="stats-grid">
+      <div class="card">
+        <h3 data-i18n="performancesH">Performances</h3>
+        <div id="statsTable"></div>
+        <p class="hint" id="oddsNote"></p>
+      </div>
+      <div class="card">
+        <h3 data-i18n="songsPerformed">Songs performed</h3>
+        <p class="hint" id="songsSummary" style="margin-top:0"></p>
+        <ul class="hist" id="histList"></ul>
+      </div>
+    </div>
+    <div class="stats-actions">
+      <button class="btn sm" id="resetPlayed" data-i18n="resetPlayed">↺ Make all songs available again</button>
+      <button class="btn sm red" id="resetAll" data-i18n="resetAll">🗑 Reset all stats</button>
+    </div>
+  </div>
+</div>
+
+<!-- Confirm dialog -->
+<div class="modal hidden" id="confirmModal" role="dialog" aria-modal="true">
+  <div class="sheet dialog">
+    <p id="confirmText"></p>
+    <div class="stage-actions">
+      <button class="btn" id="confirmNo" data-i18n="cancel">Cancel</button>
+      <button class="btn red" id="confirmYes" data-i18n="yes">Yes</button>
+    </div>
+  </div>
+</div>
+
+<!-- Song book editor -->
+<div class="modal hidden" id="songsModal" role="dialog" aria-modal="true">
+  <div class="sheet">
+    <button class="btn icon close-x" id="songsClose" data-i18n-aria="close" aria-label="Close">✕</button>
+    <h2 data-i18n="songbookTitle">🎵 The Song Book</h2>
+    <p class="hint" data-i18n="songsHelp"></p>
+    <textarea class="songs-text" id="songsText" spellcheck="false" autocomplete="off"></textarea>
+    <p class="hint songs-status" id="songsStatus"></p>
+    <div class="stats-actions">
+      <button class="btn sm" id="songsDefault" data-i18n="restoreDefault">↺ Restore built-in list</button>
+      <button class="btn sm" id="songsCancel" data-i18n="cancel">Cancel</button>
+      <button class="btn sm green" id="songsSave" data-i18n="save">💾 Save</button>
+    </div>
+  </div>
+</div>
+
+<script>
+{
+/* ================= Built-in song list =================
+   From the "Liel Karaoke" YouTube playlist (https://www.youtube.com/playlist?list=PLBRVn-QaOUpo).
+   Edit this list to change the default songs: [song name, YouTube link].
+   Players can also edit the song book inside the app (✏️ Edit songs); their version is kept in the browser. */
+const BUILT_IN_SONGS = [
+  ["Slayyyter - brand new chanel$", "https://youtu.be/vb0_oPsDzYM"],
+  ["Olivia Rodrigo - the cure", "https://youtu.be/xfouv5uwlZ0"],
+  ["Chappell Roan - Pink Pony Club", "https://youtu.be/d4L7iymCVHk"],
+  ["Tate McRae - Housewife", "https://youtu.be/fys7moxujRs"],
+  ["Justin Bieber and Nicki Minaj - Beauty And A Beat", "https://youtu.be/xO3u3T8ztsA"],
+  ["Chappell Roan - Good Luck, Babe!", "https://youtu.be/DjkCfplHxww"],
+  ["Olivia Rodrigo - stupid song", "https://youtu.be/KhRSyoCK_T4"],
+  ["Avril Lavigne - I'm With You", "https://youtu.be/XlKC209azAE"],
+  ["Rihanna - Umbrella", "https://youtu.be/xCJtwKRysQU"],
+  ["Mariah Carey - All I Want for Christmas Is You (lower / higher key)", "https://youtu.be/ufM-Uel6LjY"],
+  ["Slayyyter - DANCE...", "https://youtu.be/KdrG7tbDXTc"],
+  ["Britney Spears - Circus", "https://youtu.be/omMalCYNuI0"],
+  ["הראל סקעת - לעוף", "https://youtu.be/sTVaAir_DZc"],
+  ["נערה חשמלית", "https://youtu.be/NsYQWf7wTkY"],
+  ["Miley Cyrus - Party In The USA", "https://youtu.be/kfa-26JfdDA"],
+  ["Miley Cyrus - Plastic Hearts", "https://youtu.be/YCg18GGi6_I"],
+  ["Queen - Bohemian Rhapsody", "https://youtu.be/9Lxm0iSnKNc"],
+  ["Queen - Don't Stop Me Now", "https://youtu.be/G962z-4OL9E"],
+  ["ABBA - Dancing Queen", "https://youtu.be/WHayJZ3eMcE"],
+  ["ABBA - Gimme! Gimme! Gimme! (A Man After Midnight)", "https://youtu.be/H18SVaz-heA"],
+  ["Olivia Rodrigo - good 4 u", "https://youtu.be/L409x_gvwm8"],
+  ["Olivia Rodrigo - bad idea right?", "https://youtu.be/ju0aen5p8Jk"],
+  ["Olivia Rodrigo - drop dead", "https://youtu.be/n28qUIUeB0k"],
+  ["Olivia Rodrigo - maggots for brains", "https://youtu.be/Nfru2UOskao"],
+  ["Olivia Rodrigo - u + me = ᐸ3", "https://youtu.be/3ez2cr0fWRg"],
+  ["Charli xcx, Billie Eilish - Guess", "https://youtu.be/Dq20VE5-q1s"],
+  ["Billie Eilish - Happier Than Ever (piano)", "https://youtu.be/PhHQGG2HNx0"],
+  ["Billie Eilish - wish you were gay", "https://youtu.be/IOzAmILqFkI"],
+  ["Lady Gaga - Bad Romance", "https://youtu.be/Ep0-h-rGHRk"],
+  ["Lady Gaga - Paparazzi", "https://youtu.be/IfJC9vb6p30"],
+  ["Lady Gaga - Abracadabra", "https://youtu.be/ANXnoJStI-g"],
+  ["Lady Gaga - Disease", "https://youtu.be/4P3f9_uHxeI"],
+  ["Britney Spears - Toxic", "https://youtu.be/prgoLEZTit0"],
+  ["Lady Gaga - Venus", "https://youtu.be/HqMFjYBBvOI"],
+  ["Lana Del Rey - Video Games", "https://youtu.be/AOVyQC67Q4g"],
+  ["Lana Del Rey - Ride", "https://youtu.be/4Upnkdnzm00"],
+  ["Lana Del Rey - Norman f*cking Rockwell", "https://youtu.be/hq8nGEgAx04"],
+  ["Lana Del Rey - Diet Mountain Dew", "https://youtu.be/q69n-X6-wz0"],
+  ["Lana Del Rey - White Feather Hawk Tail Deer Hunter", "https://youtu.be/rmGGkhA3HvA"],
+  ["One Direction - What Makes You Beautiful", "https://youtu.be/SLrJwiLsa9A"],
+  ["Demi Lovato - Heart Attack", "https://youtu.be/_vdDJ4qNHAI"],
+  ["Katy Perry - Hot 'n' Cold", "https://youtu.be/OWd-2SVsV50"],
+  ["Katy Perry - Teenage Dream", "https://youtu.be/kUyhDgryS3g"],
+  ["ADÉLA - Nicole Kidman", "https://youtu.be/NnVazbyVxyg"],
+  ["Doja Cat - Say So", "https://youtu.be/qAI3zlwn6_I"],
+  ["KATSEYE - Gnarly", "https://youtu.be/owgUu6irRSw"],
+  ["Kesha - TiK ToK", "https://youtu.be/SY37clW29Os"],
+  ["Icona Pop and Charli XCX - I Love It", "https://youtu.be/7NhxGVOC4Ww"],
+  ["Charli XCX - Vroom Vroom", "https://youtu.be/DibzeSfNxAw"],
+  ["Charli xcx - party 4 u", "https://youtu.be/DscB8zA7Bug"],
+  ["Charli xcx - Wink Wink", "https://youtu.be/NvulfPD9RRk"],
+  ["Kim Petras - Brutalist", "https://youtu.be/Sf_kfRePReY"],
+  ["Kim Petras - Jeep", "https://youtu.be/EZQ6EWdIAXg"],
+  ["Mark Ronson ft. Amy Winehouse - Valerie", "https://youtu.be/yH2mILMKC-0"],
+  ["My Chemical Romance - Welcome To The Black Parade", "https://youtu.be/EkJ2NL6xpcc"],
+  ["Kelly Clarkson - Breakaway", "https://youtu.be/KjUWSMbxFqA"],
+  ["Kelly Clarkson - Because Of You", "https://youtu.be/WWJyJGY1T2M"],
+  ["Goo Goo Dolls - Iris", "https://youtu.be/bi0hyLXusjo"],
+  ["Jessie J, Ariana Grande and Nicki Minaj - Bang Bang", "https://youtu.be/u1OG4gBcPaA"],
+  ["Nicki Minaj - Super Bass", "https://youtu.be/20GjgF_3faw"],
+  ["Sia - Cheap Thrills", "https://youtu.be/LqrqgALM1Ug"],
+  ["Whitney Houston - I Wanna Dance With Somebody (Who Loves Me)", "https://youtu.be/st-yPBxRVPM"],
+  ["Carrie Underwood - Before He Cheats", "https://youtu.be/AqYrOoZpsjg"],
+  ["Cyndi Lauper - Girls Just Want To Have Fun", "https://youtu.be/-Fg7m1ZqkxI"],
+  ["Mariah Carey - All I Want For Christmas Is You", "https://youtu.be/9UymLTtfJak"],
+  ["Adele - Set Fire To The Rain", "https://youtu.be/C02apNNsmeI"],
+  ["Sabrina Carpenter - Please Please Please", "https://youtu.be/3hc24MkUdhM"],
+  ["Maroon 5 - This Love", "https://youtu.be/BXvaGeVKNIw"],
+  ["Green Day - Wake Me Up When September Ends", "https://youtu.be/PE9rE3E-fGo"],
+  ["Sabrina Carpenter - Espresso", "https://youtu.be/dJa-R_Pdyo0"],
+  ["Green Day - Boulevard Of Broken Dreams", "https://youtu.be/r8BdFXaYE8s"],
+  ["Wicked - Defying Gravity", "https://youtu.be/_ce778S_3iI"],
+  ["Dolly Parton - Jolene", "https://youtu.be/r9lVYyhkqUU"],
+  ["No Doubt - Don't Speak", "https://youtu.be/JtiocB8PYPs"],
+  ["Bonnie Tyler - Total Eclipse Of The Heart", "https://youtu.be/-dLeErrD9Oo"],
+  ["Madonna - Like A Virgin", "https://youtu.be/3XKP4ffgXLE"],
+  ["Paramore - Still Into You", "https://youtu.be/2lPtXYwT-A4"],
+  ["Troye Sivan - Angel Baby", "https://youtu.be/CYpILLJpRBE"],
+  ["Sean Kingston - Beautiful Girls", "https://youtu.be/S_BNb0R7iX4"],
+  ["Spice Girls - Wannabe", "https://youtu.be/BTDPZQGqjY8"],
+  ["The Killers - Mr. Brightside", "https://youtu.be/c1X3Lg7RVkk"],
+  ["JoJo Siwa - Karma", "https://youtu.be/9LQ6AFrc4KM"],
+  ["Queen - Somebody To Love", "https://youtu.be/dqIil7XK3V4"],
+  ["Madonna - Material Girl", "https://youtu.be/Ehs_tp-qNQ4"],
+  ["Zedd ft. Foxes - Clarity", "https://youtu.be/Sq2FkmVnFcc"],
+  ["SZA - The Weekend", "https://youtu.be/Yg691Hwao8Q"],
+  ["Cher - Believe", "https://youtu.be/n24s-klOW0c"],
+  ["Tove Lo - Habits (Stay High)", "https://youtu.be/dkFprYzkj-c"],
+  ["Kelly Clarkson - Since U Been Gone", "https://youtu.be/B8S0l--gHgA"],
+  ["Chappell Roan - Casual", "https://youtu.be/-A58t72ENz4"],
+  ["cupcakKe - LGBT", "https://youtu.be/s_uIEw-C8Wo"],
+  ["Doechii - Yucky Blucky Fruitcake", "https://youtu.be/Cj5UGsgR4gE"],
+  ["Rihanna - S&M", "https://youtu.be/-yPwm5ZjmjQ"],
+  ["Britney Spears - Gimme More", "https://youtu.be/5BCMm-uxU1Q"],
+  ["Britney Spears - Piece of Me", "https://youtu.be/0wy7QFaDrkI"],
+  ["Troye Sivan - Rush", "https://youtu.be/asga7b6a-Tk"],
+  ["Troye Sivan - One Of Your Girls", "https://youtu.be/Lc6yWmGZcqg"],
+  ["Troye Sivan - FF", "https://youtu.be/BLeqLRY82jU"],
+  ["Troye Sivan - My My My!", "https://youtu.be/dlwNmrNDyGA"],
+  ["Carly Rae Jepsen - Run Away With Me", "https://youtu.be/AOp9-5lHL8o"],
+  ["Avril Lavigne - Sk8er Boi", "https://youtu.be/LuAP8R3LYeQ"],
+  ["Rihanna - Shut Up And Drive", "https://youtu.be/fPVo9MnoiEc"],
+  ["Rihanna - Pon De Replay", "https://youtu.be/yCKLqLvii8w"],
+  ["Lady Gaga & Beyoncé - Telephone", "https://youtu.be/DKTIDmWJTs4"],
+  ["The Pussycat Dolls - When I Grow Up", "https://youtu.be/GHmYAIeUUew"],
+  ["Megan Thee Stallion - Thot Shit", "https://youtu.be/Ty02PrNcCIg"],
+  ["Cardi B ft. Megan Thee Stallion - WAP", "https://youtu.be/N__bkSePJKA"],
+  ["Addison Rae - Diet Pepsi", "https://youtu.be/qU0PhzKxGUY"],
+  ["Madonna - Hung Up", "https://youtu.be/VxvIImFCx14"],
+  ["Madonna - Ray Of Light", "https://youtu.be/R2V3U9qdFbk"],
+  ["Lorde - Green Light", "https://youtu.be/tR_cx_9N4CI"],
+  ["Lorde - Royals", "https://youtu.be/1Gv5AFz8HE0"],
+  ["Addison Rae - Fame is a Gun", "https://youtu.be/2f38cu8S1XM"],
+  ["Addison Rae - Aquamarine", "https://youtu.be/_7KgQW6lKNo"],
+  ["Charli xcx - 360", "https://youtu.be/7f9gR-iSVP0"],
+  ["Charli XCX - anthems", "https://youtu.be/ee6ImEfRIIQ"],
+  ["Kesha - Your Love Is My Drug", "https://youtu.be/qHqG7UA9LYU"],
+  ["Charli XCX - claws", "https://youtu.be/WLUX6c8bgm4"],
+  ["Nicki Minaj - Anaconda", "https://youtu.be/Del8tBjZm5I"],
+  ["Slayyyter - CRANK", "https://youtu.be/d6WLU3bZEOk"],
+  ["Chappell Roan - My Kink Is Karma", "https://youtu.be/adF36uNTSSM"],
+  ["SOPHIE - Ponyboy", "https://youtu.be/NxfQpXoyo5o"],
+  ["שרית חדד - בחום של תל אביב", "https://youtu.be/oVYFuxH33q8"],
+  ["חמסה - חייב למות עליי", "https://youtu.be/Zo4DbPklTXk"],
+  ["High School Musical - Breaking Free", "https://youtu.be/YwP9YSnOayk"],
+  ["Katy Perry - The One That Got Away", "https://youtu.be/zxjFe42SA8I"],
+  ["ADÉLA - KGB", "https://youtu.be/027vUFcUZiw"],
+  ["ADÉLA - Ain't In LA", "https://youtu.be/n_dlOwAuE-c"],
+];
+const DEFAULT_SONGS = BUILT_IN_SONGS.map(([title, link]) => ({ title, id: link.split('/').pop() }));
+
+/* ================= Translations ================= */
+const I18N = {
+  en: {
+    docTitle: 'Karaoke Roulette', title: 'Karaoke Roulette', sub: '♠ ♥ Spin · Sing · Repeat ♦ ♣',
+    stats: '📊 Stats', soundToggle: 'Toggle sound', langBtn: 'עב', langAria: 'עברית',
+    house: '🎲 The House', songbookH: 'Song book', editSongs: '✏️ Edit songs', songbookTitle: '🎵 The Song Book',
+    songsHelp: 'One song per line: the song name, then | and its YouTube link. Example:  Queen - Bohemian Rhapsody | https://youtu.be/9Lxm0iSnKNc',
+    restoreDefault: '↺ Restore built-in list', save: '💾 Save',
+    songsSaved: '🎵 Song book saved: {n} songs', songsBad: 'No YouTube link found on line(s): {lines}', songsEmpty: 'Add at least one song',
+    songsCount: '{n} songs in the editor', askRestore: 'Replace your song list with the built-in list?',
+    noSongs: 'The song book is empty — add some songs.',
+    playersH: 'Players at the table', namePh: 'Name (comma-separate several)', add: 'Add',
+    noPlayers: 'No players yet — add the brave souls.', remove: 'Remove {name}', performances: 'Performances',
+    jackpot: '★ JACKPOT ★ SING FOR YOUR SUPPER ★', theSong: '🎵 The song', thePerformers: '🎤 The performers',
+    respinSong: '↻ Respin song', respin: '↻ Respin', performers: 'Performers', numPerformers: 'Number of performers',
+    fairOdds: '🍀 Fair odds', fairTitle: 'Players who performed less get higher odds',
+    noRepeats: 'No repeat songs', noRepeatsTitle: 'Never pick a song that was already performed',
+    spin: '🎰 SPIN', respinAll: '↻ RESPIN ALL', sing: "🎤 LET'S SING!", leverTitle: 'Pull the lever to spin',
+    nowPerforming: '🎤 NOW PERFORMING 🎤',
+    watchHint: 'The karaoke video opens on YouTube in a new tab — go fullscreen there and sing!',
+    mystery: '🎲 Mystery track (see the picture)',
+    openYt: '▶ Open on YouTube', differentSong: '🎲 Different song', done: '✔ Done — next round',
+    leaderboard: '📊 The Leaderboard', performancesH: 'Performances', songsPerformed: 'Songs performed',
+    resetPlayed: '↺ Make all songs available again', resetAll: '🗑 Reset all stats', cancel: 'Cancel', yes: 'Yes', close: 'Close',
+    // dynamic
+    start: 'Add some players and pull the lever!',
+    dupPlayer: 'That player is already at the table',
+    info: '<b>{total}</b> songs · <b>{played}</b> performed · <b>{left}</b> left',
+    allSung: 'Every song has been sung! Reset songs in Stats or turn off "No repeat songs"',
+    noOtherSongs: 'No other songs to pick from', needPlaylist: 'Add some songs to the song book first', needPlayers: 'Add some players first',
+    spinning: '🎰 Round and round she goes…', nobodyLeft: 'Nobody else is left at the table to swap in',
+    announce: '★ {names} — "{song}" ★',
+    fairOn: '🍀 Fair odds ON — fresh voices get better odds', fairOff: 'Fair odds OFF — everyone has equal odds',
+    applause: '👏 Big applause! Pull the lever for the next round',
+    and: ' & ', thPlayer: 'Player', thSung: 'Sung', thOdds: 'Next-round odds', noPlayersStats: 'No players yet.',
+    oddsNote: 'Odds = chance of being among the {n} performers next spin. {fair}',
+    fairNoteOn: 'Fair odds is ON: each performance above the least-performed player cuts the odds sharply.',
+    fairNoteOff: 'Fair odds is OFF: everyone has equal odds.',
+    summary: (r, u, a, t) => `${r} round${r === 1 ? '' : 's'} played · ${u} unique song${u === 1 ? '' : 's'} performed` + (t ? ` · ${a} of ${t} still available` : ''),
+    noHist: 'No songs performed yet.', removeRound: 'Remove this round',
+    askRemove: 'Remove "{song}" by {names} from the record?',
+    askResetPlayed: 'Make every song available to be picked again? (Performance counts are kept.)',
+    askResetAll: 'Reset all stats? This clears every performance count and the song history.',
+    backInDeck: '↺ All songs are back in the deck', freshTable: '🗑 Fresh table — all stats cleared',
+    welcome: 'Welcome back! {s} songs, {p} players. Pull the lever!', locale: 'en'
+  },
+  he: {
+    docTitle: 'רולטת קריוקי', title: 'רולטת קריוקי', sub: '♠ ♥ מסובבים · שרים · חוזר חלילה ♦ ♣',
+    stats: '📊 סטטיסטיקה', soundToggle: 'הפעלה או השתקה של צלילים', langBtn: 'EN', langAria: 'English',
+    house: '🎲 הבית', songbookH: 'ספר השירים', editSongs: '✏️ עריכת שירים', songbookTitle: '🎵 ספר השירים',
+    songsHelp: 'שיר אחד בכל שורה: שם השיר, ואחריו | והקישור ליוטיוב. לדוגמה:  מטריקס - מור | https://youtu.be/psSsW5v_61w',
+    restoreDefault: '↺ שחזור הרשימה המובנית', save: '💾 שמירה',
+    songsSaved: '🎵 ספר השירים נשמר: {n} שירים', songsBad: 'לא נמצא קישור יוטיוב בשורות: {lines}', songsEmpty: 'הוסיפו לפחות שיר אחד',
+    songsCount: '{n} שירים בעורך', askRestore: 'להחליף את רשימת השירים שלכם ברשימה המובנית?',
+    noSongs: 'ספר השירים ריק — הוסיפו שירים.',
+    playersH: 'השחקנים סביב השולחן', namePh: 'שם (אפשר כמה, מופרדים בפסיק)', add: 'הוספה',
+    noPlayers: 'אין עדיין שחקנים — הוסיפו את האמיצים.', remove: 'הסרת {name}', performances: 'הופעות',
+    jackpot: '★ ג׳קפוט ★ מי עולה לבמה? ★', theSong: '🎵 השיר', thePerformers: '🎤 המבצעים',
+    respinSong: '↻ סיבוב חוזר לשיר', respin: '↻ סיבוב חוזר', performers: 'מבצעים', numPerformers: 'מספר מבצעים',
+    fairOdds: '🍀 סיכויים הוגנים', fairTitle: 'מי שהופיע פחות מקבל סיכוי גבוה יותר',
+    noRepeats: 'בלי שירים חוזרים', noRepeatsTitle: 'לא לבחור שיר שכבר בוצע',
+    spin: '🎰 סובבו!', respinAll: '↻ סיבוב חוזר להכול', sing: '🎤 בואו נשיר!', leverTitle: 'משכו בידית כדי לסובב',
+    nowPerforming: '🎤 עכשיו על הבמה 🎤',
+    watchHint: 'סרטון הקריוקי נפתח ביוטיוב בכרטיסייה חדשה — עברו שם למסך מלא ותתחילו לשיר!',
+    mystery: '🎲 שיר מסתורין (ראו בתמונה)',
+    openYt: '▶ פתיחה ביוטיוב', differentSong: '🎲 שיר אחר', done: '✔ סיימנו — לסיבוב הבא',
+    leaderboard: '📊 טבלת המובילים', performancesH: 'הופעות', songsPerformed: 'שירים שבוצעו',
+    resetPlayed: '↺ החזרת כל השירים למשחק', resetAll: '🗑 איפוס כל הסטטיסטיקה', cancel: 'ביטול', yes: 'כן', close: 'סגירה',
+    start: 'הוסיפו שחקנים ומשכו בידית!',
+    dupPlayer: 'השחקן הזה כבר יושב לשולחן',
+    info: '<b>{total}</b> שירים · <b>{played}</b> בוצעו · <b>{left}</b> נותרו',
+    allSung: 'כל השירים כבר בוצעו! החזירו שירים בסטטיסטיקה או כבו את "בלי שירים חוזרים"',
+    noOtherSongs: 'אין שירים אחרים לבחור מהם', needPlaylist: 'קודם הוסיפו שירים לספר השירים', needPlayers: 'קודם הוסיפו שחקנים',
+    spinning: '🎰 הגלגל מסתובב…', nobodyLeft: 'לא נשאר אף אחד אחר להחליף איתו',
+    announce: '★ {names} — "{song}" ★',
+    fairOn: '🍀 סיכויים הוגנים פועל — קולות חדשים מקבלים סיכוי גבוה יותר', fairOff: 'סיכויים הוגנים כבוי — לכולם סיכוי שווה',
+    applause: '👏 מחיאות כפיים! משכו בידית לסיבוב הבא',
+    and: ' ו', thPlayer: 'שחקן', thSung: 'הופעות', thOdds: 'סיכוי בסיבוב הבא', noPlayersStats: 'אין עדיין שחקנים.',
+    oddsNote: 'הסיכוי = הסיכוי להיות בין {n} המבצעים בסיבוב הבא. {fair}',
+    fairNoteOn: 'סיכויים הוגנים פועל: כל הופעה מעבר לשחקן שהופיע הכי מעט מורידה את הסיכוי משמעותית.',
+    fairNoteOff: 'סיכויים הוגנים כבוי: לכולם סיכוי שווה.',
+    summary: (r, u, a, t) => `סבבים: ${r} · שירים שונים שבוצעו: ${u}` + (t ? ` · זמינים: ${a} מתוך ${t}` : ''),
+    noHist: 'עדיין לא בוצעו שירים.', removeRound: 'הסרת הסבב הזה',
+    askRemove: 'להסיר את "{song}" של {names} מהרשומות?',
+    askResetPlayed: 'להחזיר את כל השירים לבחירה? (ספירת ההופעות נשמרת.)',
+    askResetAll: 'לאפס את כל הסטטיסטיקה? כל ספירת ההופעות והיסטוריית השירים יימחקו.',
+    backInDeck: '↺ כל השירים חזרו לחפיסה', freshTable: '🗑 שולחן חדש — כל הסטטיסטיקה נמחקה',
+    welcome: 'ברוכים השבים! {s} שירים, {p} שחקנים. משכו בידית!', locale: 'he-IL'
+  }
+};
+
+/* ================= State ================= */
+const LS_KEY = 'karaokeRoulette.v1';
+const DEFAULTS = {
+  songs: [], customSongs: false, participants: [], played: [], history: [],
+  settings: { numPerformers: 3, fairOdds: false, noRepeats: true, muted: false, lang: '' }
+};
+function load() {
+  try {
+    const s = JSON.parse(localStorage.getItem(LS_KEY));
+    if (s) return { ...structuredClone(DEFAULTS), ...s, settings: { ...DEFAULTS.settings, ...(s.settings || {}) } };
+  } catch (e) {}
+  return structuredClone(DEFAULTS);
+}
+let state = load();
+// Until the user edits the song book, always use the built-in list (so code updates to it show up)
+if (!state.customSongs) state.songs = DEFAULT_SONGS.map(s => ({ ...s }));
+if (!I18N[state.settings.lang]) state.settings.lang = /^he|^iw/i.test(navigator.language || '') ? 'he' : 'en';
+function save() { try { localStorage.setItem(LS_KEY, JSON.stringify(state)); } catch (e) {} }
+
+const t = (key, vars = {}) => {
+  const s = I18N[state.settings.lang][key] ?? I18N.en[key] ?? key;
+  return typeof s === 'string' ? s.replace(/\{(\w+)\}/g, (_, k) => vars[k] ?? '') : s;
+};
+
+let current = { song: null, performers: [] };
+let spinning = false;
+const FAIR_FACTOR = 0.4; // each extra performance above the least-performed player multiplies odds by this
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const thumb = id => `https://i.ytimg.com/vi/${encodeURIComponent(id)}/mqdefault.jpg`;
+const rand = arr => arr[Math.floor(Math.random() * arr.length)];
+
+// Display name of a song (or history entry); untitled videos show as a mystery track
+const songName = s => s.title ? cleanTitle(s.title) : t('mystery');
+function cleanTitle(raw) {
+  let s = String(raw)
+    .replace(/[(\[][^)\]]*(karaoke|instrumental|lyrics|version|backing|official|קריוקי|פלייבק|מילים|גרסה|גרסת)[^)\]]*[)\]]/gi, '')
+    .replace(/\s*[|｜].*$/, '')
+    .replace(/\b(karaoke version|karaoke|with lyrics|lyrics)\b/gi, '')
+    .replace(/(גרסת\s+)?קריוקי|פלייבק|עם מילים/g, '')
+    .replace(/\s{2,}/g, ' ').replace(/[\s\-–—|:]+$/, '').replace(/^[\s\-–—|:]+/, '').trim();
+  return s || String(raw);
+}
+
+/* ================= Sound ================= */
+const sfx = (() => {
+  let ctx = null, tick = null, active = 0;
+  const ac = () => (ctx ||= new (window.AudioContext || window.webkitAudioContext)());
+  function tone(freq, dur, type = 'square', vol = .05, when = 0) {
+    if (state.settings.muted) return;
+    try {
+      const c = ac(), o = c.createOscillator(), g = c.createGain(), tt = c.currentTime + when;
+      o.type = type; o.frequency.value = freq;
+      g.gain.setValueAtTime(vol, tt); g.gain.exponentialRampToValueAtTime(.0001, tt + dur);
+      o.connect(g).connect(c.destination); o.start(tt); o.stop(tt + dur + .02);
+    } catch (e) {}
+  }
+  return {
+    start() { active++; if (!tick) tick = setInterval(() => tone(800 + Math.random() * 400, .03, 'square', .02), 75); },
+    stop() { tone(160, .14, 'triangle', .14); if (--active <= 0) { active = 0; clearInterval(tick); tick = null; } },
+    lever() { tone(110, .2, 'sawtooth', .05); },
+    jackpot() { [523, 659, 784, 1047, 784, 1047, 1319].forEach((f, i) => tone(f, .2, 'triangle', .08, i * .085)); },
+    click() { tone(1200, .04, 'square', .03); }
+  };
+})();
+
+/* ================= Marquee bulbs ================= */
+for (const id of ['bulbsT', 'bulbsB']) $(id).innerHTML = '<i class="bulb"></i>'.repeat(16);
+
+/* ================= Participants ================= */
+const countOf = name => state.history.reduce((n, h) => n + (h.performers.includes(name) ? 1 : 0), 0);
+
+function renderParticipants() {
+  const el = $('chips');
+  if (!state.participants.length) { el.innerHTML = `<span class="empty">${esc(t('noPlayers'))}</span>`; }
+  else el.innerHTML = state.participants.map((p, i) =>
+    `<span class="chip"><bdi>${esc(p)}</bdi> <small title="${esc(t('performances'))}">${countOf(p)}</small><button data-i="${i}" aria-label="${esc(t('remove', { name: p }))}">×</button></span>`).join('');
+  renderPerfReels();
+}
+$('addForm').addEventListener('submit', e => {
+  e.preventDefault();
+  const list = $('nameInput').value.split(/[,،\n]/).map(s => s.trim()).filter(Boolean);
+  let added = 0;
+  for (const n of list) {
+    if (!state.participants.some(p => p.toLowerCase() === n.toLowerCase())) { state.participants.push(n); added++; }
+  }
+  $('nameInput').value = '';
+  if (added) { save(); renderParticipants(); sfx.click(); }
+  else if (list.length) say('dupPlayer', {}, true);
+});
+$('chips').addEventListener('click', e => {
+  const b = e.target.closest('button[data-i]'); if (!b) return;
+  const name = state.participants[+b.dataset.i];
+  state.participants.splice(+b.dataset.i, 1);
+  current.performers = current.performers.map(p => p === name ? null : p);
+  save(); renderParticipants();
+});
+
+/* ================= Song book ================= */
+// Accepts youtube.com/watch?v=…, youtu.be/…, /shorts/…, /embed/…, /live/… or a bare 11-character video id
+function videoId(link) {
+  const s = link.trim();
+  try {
+    const u = new URL(s);
+    if (/(^|\.)youtu\.be$/.test(u.hostname)) { const id = u.pathname.slice(1, 12); if (/^[\w-]{11}$/.test(id)) return id; }
+    const v = u.searchParams.get('v'); if (v && /^[\w-]{11}$/.test(v)) return v;
+    const m = u.pathname.match(/\/(shorts|embed|live|v)\/([\w-]{11})/); if (m) return m[2];
+    return null;
+  } catch (e) {}
+  return /^[\w-]{11}$/.test(s) ? s : null;
+}
+function parseSongs(text) {
+  const songs = [], bad = [], seenIds = new Set();
+  text.split('\n').forEach((line, i) => {
+    const l = line.trim();
+    if (!l || l.startsWith('#')) return;
+    const cut = l.lastIndexOf('|');
+    const title = cut >= 0 ? l.slice(0, cut).trim() : '';
+    const id = videoId(cut >= 0 ? l.slice(cut + 1) : l);
+    if (!id) { bad.push(i + 1); return; }
+    if (!seenIds.has(id)) { seenIds.add(id); songs.push({ id, title }); }
+  });
+  return { songs, bad };
+}
+const songsToText = list => list.map(s => `${s.title} | https://youtu.be/${s.id}`).join('\n');
+function songsStatus(key, vars, err = false) {
+  $('songsStatus').textContent = t(key, vars);
+  $('songsStatus').classList.toggle('err', err);
+}
+function openSongs() {
+  $('songsText').value = songsToText(state.songs);
+  songsStatus('songsCount', { n: state.songs.length });
+  $('songsModal').classList.remove('hidden');
+  $('songsText').focus();
+}
+$('editSongsBtn').addEventListener('click', openSongs);
+$('songsText').addEventListener('input', () => {
+  const { songs, bad } = parseSongs($('songsText').value);
+  bad.length ? songsStatus('songsBad', { lines: bad.join(', ') }, true) : songsStatus('songsCount', { n: songs.length });
+});
+$('songsSave').addEventListener('click', () => {
+  const { songs, bad } = parseSongs($('songsText').value);
+  if (bad.length) return songsStatus('songsBad', { lines: bad.join(', ') }, true);
+  if (!songs.length) return songsStatus('songsEmpty', {}, true);
+  state.songs = songs; state.customSongs = songsToText(songs) !== songsToText(DEFAULT_SONGS);
+  if (current.song && !songs.some(s => s.id === current.song.id)) { current = { song: null, performers: current.performers }; renderSongReelIdle(); updateButtons(); }
+  save(); updatePlaylistInfo();
+  $('songsModal').classList.add('hidden');
+  say('songsSaved', { n: songs.length });
+});
+$('songsDefault').addEventListener('click', () => ask(t('askRestore'), () => {
+  $('songsText').value = songsToText(DEFAULT_SONGS);
+  songsStatus('songsCount', { n: DEFAULT_SONGS.length });
+}));
+for (const id of ['songsClose', 'songsCancel']) $(id).addEventListener('click', () => $('songsModal').classList.add('hidden'));
+
+function updatePlaylistInfo() {
+  const total = state.songs.length;
+  if (!total) { $('playlistInfo').textContent = t('noSongs'); return; }
+  const played = state.songs.filter(s => state.played.includes(s.id)).length;
+  $('playlistInfo').innerHTML = t('info', { total, played, left: total - played });
+}
+
+/* ================= Reels ================= */
+const PH = '<div class="item ph">★</div>';
+const songItem = s => s ? `<div class="item song-item"><img src="${thumb(s.id)}" alt="" loading="lazy"><div class="t" dir="auto" title="${esc(s.title)}">${esc(songName(s))}</div></div>` : PH;
+const perfItem = n => n ? `<div class="item"><span dir="auto">${esc(n)}</span></div>` : PH;
+// Height of one reel item as rendered (the CSS sizes reels to the screen height)
+const reelH = reel => reel.querySelector('.strip .item')?.getBoundingClientRect().height || 80;
+function recenter(reel) {
+  const strip = reel.querySelector('.strip'), win = reel.querySelector('.window'), H = reelH(reel);
+  strip.style.transform = `translateY(${(win.clientHeight - H) / 2 - H}px)`;
+}
+addEventListener('resize', () => { if (!spinning) document.querySelectorAll('.reel').forEach(recenter); });
+
+function setStrip(reel, above, center, below) {
+  const strip = reel.querySelector('.strip');
+  strip.style.transition = 'none';
+  strip.innerHTML = above + center + below;
+  strip.dataset.center = center;
+  recenter(reel);
+}
+
+function spinReel(reel, fillers, finalHtml, duration) {
+  const strip = reel.querySelector('.strip'), win = reel.querySelector('.window');
+  const startHtml = strip.dataset.center || PH;
+  const parts = [fillers[0] || PH, startHtml, ...fillers, finalHtml, fillers[1] || PH];
+  strip.style.transition = 'none';
+  strip.innerHTML = parts.join('');
+  const H = reelH(reel), off = (win.clientHeight - H) / 2;
+  strip.style.transform = `translateY(${off - H}px)`;
+  void strip.offsetHeight;
+  reel.classList.remove('win');
+  reel.classList.add('spinning');
+  sfx.start();
+  strip.style.transition = `transform ${duration}ms cubic-bezier(.15,.55,.2,1.04)`;
+  strip.style.transform = `translateY(${off - (parts.length - 2) * H}px)`;
+  setTimeout(() => reel.classList.remove('spinning'), duration * .72);
+  return new Promise(res => setTimeout(() => {
+    setStrip(reel, parts[parts.length - 3], finalHtml, parts[parts.length - 1]);
+    sfx.stop(); reel.classList.add('win'); res();
+  }, duration + 40));
+}
+
+const songFillers = n => Array.from({ length: n }, () => songItem(state.songs.length ? rand(state.songs) : null));
+const perfFillers = n => Array.from({ length: n }, () => perfItem(state.participants.length ? rand(state.participants) : null));
+
+let reelCount = 0;
+function renderPerfReels() {
+  const n = state.participants.length ? Math.min(state.settings.numPerformers, state.participants.length) : state.settings.numPerformers;
+  if (n === reelCount) return;
+  reelCount = n;
+  current.performers = current.performers.slice(0, n);
+  const box = $('perfReels');
+  box.style.setProperty('--n', n);
+  box.innerHTML = Array.from({ length: n }, (_, i) => `
+    <div class="reel-col">
+      <div class="reel" data-i="${i}"><div class="window"><div class="strip"></div></div><div class="payline"></div></div>
+      <button class="btn sm respin" data-respin="${i}" data-i18n="respin" disabled>${esc(t('respin'))}</button>
+    </div>`).join('');
+  box.querySelectorAll('.reel').forEach((r, i) => setStrip(r, PH, perfItem(current.performers[i]), PH));
+  updateButtons();
+}
+function renderSongReelIdle() {
+  setStrip($('songReel'), PH, songItem(current.song), PH);
+}
+const perfReel = i => $('perfReels').querySelector(`.reel[data-i="${i}"]`);
+
+/* ================= Selection ================= */
+function weight(name) {
+  if (!state.settings.fairOdds) return 1;
+  const min = Math.min(...state.participants.map(countOf));
+  return Math.pow(FAIR_FACTOR, countOf(name) - min);
+}
+function pickWeighted(pool, weights) {
+  const total = weights.reduce((a, b) => a + b, 0);
+  let r = Math.random() * total;
+  for (let i = 0; i < pool.length; i++) { r -= weights[i]; if (r <= 0) return i; }
+  return pool.length - 1;
+}
+function pickPerformers(n, exclude) {
+  let pool = state.participants.filter(p => !exclude.includes(p));
+  let w = pool.map(weight);
+  const out = [];
+  while (out.length < n && pool.length) {
+    const i = pickWeighted(pool, w);
+    out.push(pool[i]); pool.splice(i, 1); w.splice(i, 1);
+  }
+  return out;
+}
+function songPool(excludeIds = []) {
+  return state.songs.filter(s => !excludeIds.includes(s.id) && !(state.settings.noRepeats && state.played.includes(s.id)));
+}
+function pickSong(excludeIds) {
+  const pool = songPool(excludeIds);
+  if (!pool.length) {
+    say(state.songs.length && state.settings.noRepeats && !songPool().length ? 'allSung' : 'noOtherSongs', {}, true);
+    return null;
+  }
+  return rand(pool);
+}
+
+/* ================= Spin actions ================= */
+function pullLever() {
+  $('lever').classList.add('pulled'); sfx.lever();
+  setTimeout(() => $('lever').classList.remove('pulled'), 420);
+}
+async function spinAll() {
+  if (spinning) return;
+  if (!state.songs.length) return say('needPlaylist', {}, true);
+  if (!state.participants.length) return say('needPlayers', {}, true);
+  const song = pickSong([]); if (!song) return;
+  const perfs = pickPerformers(reelCount, []);
+  spinning = true; updateButtons(); pullLever();
+  say('spinning');
+  const jobs = [spinReel($('songReel'), songFillers(22), songItem(song), 2100)];
+  for (let i = 0; i < reelCount; i++) jobs.push(spinReel(perfReel(i), perfFillers(16 + i * 6), perfItem(perfs[i]), 2600 + i * 500));
+  await Promise.all(jobs);
+  current = { song, performers: perfs };
+  spinning = false; sfx.jackpot(); coins(); announce(); updateButtons();
+}
+async function respinSong() {
+  if (spinning || !current.song) return;
+  const song = pickSong([current.song.id]); if (!song) return;
+  spinning = true; updateButtons();
+  await spinReel($('songReel'), songFillers(18), songItem(song), 1900);
+  current.song = song; spinning = false; sfx.jackpot(); announce(); updateButtons();
+}
+async function respinPerformer(i) {
+  if (spinning || !current.song) return;
+  const [p] = pickPerformers(1, current.performers.filter(Boolean));
+  if (!p) return say('nobodyLeft', {}, true);
+  spinning = true; updateButtons();
+  await spinReel(perfReel(i), perfFillers(16), perfItem(p), 1900);
+  current.performers[i] = p; spinning = false; sfx.jackpot(); announce(); updateButtons();
+}
+// "A, B & C" in English, "א, ב וג" in Hebrew (ו attaches to the last name)
+const names = arr => arr.length <= 1 ? (arr[0] || '') : arr.slice(0, -1).join(', ') + t('and') + arr[arr.length - 1];
+function announce() {
+  say('announce', { names: names(current.performers.filter(Boolean)), song: songName(current.song) });
+}
+function updateButtons() {
+  const has = !!current.song && !spinning;
+  $('spinBtn').disabled = spinning;
+  $('spinBtn').textContent = t(current.song ? 'respinAll' : 'spin');
+  $('confirmBtn').disabled = !has || !current.performers.some(Boolean);
+  $('respinSong').disabled = !has;
+  document.querySelectorAll('[data-respin]').forEach(b => b.disabled = !has);
+}
+$('spinBtn').addEventListener('click', spinAll);
+$('lever').addEventListener('click', spinAll);
+$('lever').addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); spinAll(); } });
+$('respinSong').addEventListener('click', respinSong);
+$('perfReels').addEventListener('click', e => { const b = e.target.closest('[data-respin]'); if (b) respinPerformer(+b.dataset.respin); });
+$('confirmBtn').addEventListener('click', confirmRound);
+document.addEventListener('keydown', e => {
+  if (e.code === 'Space' && e.target === document.body && $('stageModal').classList.contains('hidden')) { e.preventDefault(); spinAll(); }
+});
+
+/* ================= Controls ================= */
+function renderControls() {
+  document.querySelectorAll('.chip-btn').forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.n === state.settings.numPerformers)));
+  $('fairOdds').checked = state.settings.fairOdds;
+  $('noRepeats').checked = state.settings.noRepeats;
+  $('soundBtn').textContent = state.settings.muted ? '🔇' : '🔊';
+}
+document.querySelectorAll('.chip-btn').forEach(b => b.addEventListener('click', () => {
+  if (spinning) return;
+  state.settings.numPerformers = +b.dataset.n; save(); renderControls();
+  if (current.song) { current = { song: null, performers: [] }; renderSongReelIdle(); reelCount = 0; }
+  renderPerfReels(); sfx.click();
+}));
+$('fairOdds').addEventListener('change', e => { state.settings.fairOdds = e.target.checked; save(); say(e.target.checked ? 'fairOn' : 'fairOff'); });
+$('noRepeats').addEventListener('change', e => { state.settings.noRepeats = e.target.checked; save(); });
+$('soundBtn').addEventListener('click', () => { state.settings.muted = !state.settings.muted; save(); renderControls(); });
+
+/* ================= Language ================= */
+function applyLang() {
+  const lang = state.settings.lang, root = document.documentElement;
+  root.lang = lang; root.dir = lang === 'he' ? 'rtl' : 'ltr';
+  document.title = t('docTitle');
+  document.querySelectorAll('[data-i18n]').forEach(el => { el.textContent = t(el.dataset.i18n); });
+  document.querySelectorAll('[data-i18n-ph]').forEach(el => { el.placeholder = t(el.dataset.i18nPh); });
+  document.querySelectorAll('[data-i18n-title]').forEach(el => { el.title = t(el.dataset.i18nTitle); });
+  document.querySelectorAll('[data-i18n-aria]').forEach(el => el.setAttribute('aria-label', t(el.dataset.i18nAria)));
+  $('langBtn').textContent = t('langBtn');
+  $('langBtn').setAttribute('aria-label', t('langAria'));
+  renderParticipants(); updatePlaylistInfo(); updateButtons(); rerenderTicker();
+  if (!$('statsModal').classList.contains('hidden')) renderStats();
+  if (stageEntry && !$('stageModal').classList.contains('hidden')) $('stagePerf').textContent = names(stageEntry.performers);
+}
+$('langBtn').addEventListener('click', () => {
+  state.settings.lang = state.settings.lang === 'he' ? 'en' : 'he';
+  save(); applyLang(); sfx.click();
+});
+
+/* ================= Ticker & coins ================= */
+let lastSay = { key: 'start', vars: {}, err: false };
+function say(key, vars = {}, err = false) { lastSay = { key, vars, err }; rerenderTicker(); }
+function rerenderTicker() {
+  const { key, vars, err } = lastSay, el = $('ticker');
+  el.textContent = key ? t(key, vars) : vars.raw;
+  el.classList.toggle('err', err);
+}
+function coins() {
+  const glyphs = ['🪙', '💰', '⭐', '🎵', '💎', '🎤'];
+  for (let i = 0; i < 34; i++) {
+    const c = document.createElement('div');
+    c.className = 'coin'; c.textContent = rand(glyphs);
+    c.style.left = Math.random() * 100 + 'vw';
+    c.style.animationDuration = (1.6 + Math.random() * 1.6) + 's';
+    c.style.animationDelay = Math.random() * .5 + 's';
+    document.body.appendChild(c);
+    setTimeout(() => c.remove(), 4000);
+  }
+}
+
+/* ================= Confirm & stage ================= */
+let stageEntry = null;
+function confirmRound() {
+  if (!current.song || spinning) return;
+  const performers = current.performers.filter(Boolean);
+  const entry = { songId: current.song.id, title: current.song.title, performers, ts: Date.now() };
+  state.history.push(entry);
+  if (!state.played.includes(entry.songId)) state.played.push(entry.songId);
+  save(); renderParticipants(); updatePlaylistInfo();
+  openStage(entry);
+}
+function openStage(entry) {
+  stageEntry = entry;
+  const url = `https://www.youtube.com/watch?v=${encodeURIComponent(entry.songId)}`;
+  $('stagePerf').textContent = names(entry.performers);
+  $('stageSong').textContent = songName(entry);
+  $('ytLink').href = url;
+  $('ytCard').href = url;
+  $('stageThumb').src = `https://i.ytimg.com/vi/${encodeURIComponent(entry.songId)}/hqdefault.jpg`;
+  $('stageModal').classList.remove('hidden');
+  $('ytLink').focus();
+}
+function closeStage() {
+  $('stageModal').classList.add('hidden');
+}
+function removeHistoryEntry(entry) {
+  const i = state.history.indexOf(entry); if (i < 0) return;
+  state.history.splice(i, 1);
+  if (!state.history.some(h => h.songId === entry.songId)) state.played = state.played.filter(id => id !== entry.songId);
+  save(); renderParticipants(); updatePlaylistInfo();
+}
+$('doneBtn').addEventListener('click', () => {
+  closeStage();
+  current = { song: null, performers: [] }; updateButtons();
+  say('applause');
+});
+$('swapSongBtn').addEventListener('click', () => {
+  // undo this round's record, keep the performers, spin a new song
+  removeHistoryEntry(stageEntry);
+  closeStage();
+  updateButtons();
+  respinSong();
+});
+
+/* ================= Stats ================= */
+function simulateOdds() {
+  // Monte-Carlo chance of being picked in the next round with current settings
+  const n = Math.min(state.settings.numPerformers, state.participants.length);
+  const hits = Object.fromEntries(state.participants.map(p => [p, 0]));
+  const R = 4000;
+  for (let r = 0; r < R; r++) for (const p of pickPerformers(n, [])) hits[p]++;
+  return Object.fromEntries(Object.entries(hits).map(([k, v]) => [k, v / R]));
+}
+function renderStats() {
+  const rows = state.participants.map(p => ({ p, c: countOf(p) })).sort((a, b) => b.c - a.c || a.p.localeCompare(b.p, t('locale')));
+  const max = Math.max(1, ...rows.map(r => r.c));
+  const odds = state.participants.length ? simulateOdds() : {};
+  $('statsTable').innerHTML = rows.length ? `
+    <table><thead><tr><th>${esc(t('thPlayer'))}</th><th class="num">${esc(t('thSung'))}</th><th></th><th class="num">${esc(t('thOdds'))}</th></tr></thead><tbody>
+    ${rows.map((r, i) => `<tr><td>${i === 0 && r.c > 0 ? '👑 ' : ''}<bdi>${esc(r.p)}</bdi></td><td class="num">${r.c}</td>
+      <td style="width:40%"><div class="bar"><div style="width:${r.c / max * 100}%"></div></div></td>
+      <td class="num">${Math.round((odds[r.p] || 0) * 100)}%</td></tr>`).join('')}
+    </tbody></table>` : `<p class="empty">${esc(t('noPlayersStats'))}</p>`;
+  $('oddsNote').textContent = t('oddsNote', {
+    n: Math.min(state.settings.numPerformers, state.participants.length) || state.settings.numPerformers,
+    fair: t(state.settings.fairOdds ? 'fairNoteOn' : 'fairNoteOff')
+  });
+  const total = state.songs.length;
+  const avail = Math.max(0, total - state.songs.filter(s => state.played.includes(s.id)).length);
+  $('songsSummary').textContent = t('summary')(state.history.length, state.played.length, avail, total);
+  const hist = state.history.slice().reverse();
+  $('histList').innerHTML = hist.length ? hist.map((h, i) => `
+    <li><img src="${thumb(h.songId)}" alt=""><div class="meta"><b dir="auto">${esc(songName(h))}</b>
+      <span>${esc(names(h.performers))} · ${new Date(h.ts).toLocaleTimeString(t('locale'), { hour: '2-digit', minute: '2-digit' })}</span></div>
+      <button class="btn sm" data-undo="${state.history.length - 1 - i}" title="${esc(t('removeRound'))}" aria-label="${esc(t('removeRound'))}">✕</button></li>`).join('')
+    : `<li class="empty">${esc(t('noHist'))}</li>`;
+}
+$('statsBtn').addEventListener('click', () => { renderStats(); $('statsModal').classList.remove('hidden'); });
+$('statsClose').addEventListener('click', () => $('statsModal').classList.add('hidden'));
+$('histList').addEventListener('click', e => {
+  const b = e.target.closest('[data-undo]'); if (!b) return;
+  const entry = state.history[+b.dataset.undo];
+  ask(t('askRemove', { song: songName(entry), names: names(entry.performers) }), () => { removeHistoryEntry(entry); renderStats(); });
+});
+$('resetPlayed').addEventListener('click', () => ask(t('askResetPlayed'), () => {
+  state.played = []; save(); updatePlaylistInfo(); renderStats(); say('backInDeck');
+}));
+$('resetAll').addEventListener('click', () => ask(t('askResetAll'), () => {
+  state.history = []; state.played = []; save(); renderParticipants(); updatePlaylistInfo(); renderStats(); say('freshTable');
+}));
+
+/* ================= Dialog ================= */
+let onYes = null;
+function ask(text, fn) { $('confirmText').textContent = text; onYes = fn; $('confirmModal').classList.remove('hidden'); $('confirmYes').focus(); }
+$('confirmNo').addEventListener('click', () => $('confirmModal').classList.add('hidden'));
+$('confirmYes').addEventListener('click', () => { $('confirmModal').classList.add('hidden'); onYes && onYes(); onYes = null; });
+for (const id of ['statsModal', 'songsModal', 'confirmModal']) $(id).addEventListener('click', e => { if (e.target.id === id) $(id).classList.add('hidden'); });
+document.addEventListener('keydown', e => {
+  if (e.key !== 'Escape') return;
+  if (!$('confirmModal').classList.contains('hidden')) $('confirmModal').classList.add('hidden');
+  else if (!$('statsModal').classList.contains('hidden')) $('statsModal').classList.add('hidden');
+  else if (!$('songsModal').classList.contains('hidden')) $('songsModal').classList.add('hidden');
+});
+
+/* ================= Init ================= */
+renderControls();
+renderSongReelIdle();
+if (state.songs.length && state.participants.length) lastSay = { key: 'welcome', vars: { s: state.songs.length, p: state.participants.length }, err: false };
+applyLang();
+}
+</script>
+</body>
+</html>
