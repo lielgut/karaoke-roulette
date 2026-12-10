@@ -1578,7 +1578,17 @@ async function playQueued(q) {
   reelTarget = Math.max(q.size, fixed.length); renderPerfReels();
   const locked = Math.min(fixed.length, reelCount);
   const perfs = [...fixed.slice(0, locked), ...pickPerformers(reelCount - locked, fixed)];
-  await runSpin(perfs, { id: q.song_id, title: q.title }, { queue: q, locked }, 'queuePlaying', { name: `${r.avatar} ${r.name}` });
+  const song = { id: q.song_id, title: q.title };
+  if (locked === reelCount) {
+    // Everyone is already chosen: nothing to spin, go straight to Now Performing
+    perfs.forEach((n, i) => setStrip(perfReel(i), PH, perfItem(n), PH));
+    setStrip($('songReel'), PH, songItem(song), PH);
+    current = { song, performers: perfs, queue: q, locked };
+    say('queuePlaying', { name: `${r.avatar} ${r.name}` }); sfx.jackpot(); updateButtons();
+    confirmRound();
+    return;
+  }
+  await runSpin(perfs, song, { queue: q, locked }, 'queuePlaying', { name: `${r.avatar} ${r.name}` });
 }
 async function runSpin(perfs, song, meta, sayKey, sayVars = {}) {
   spinning = true; updateButtons(); pullLever();
