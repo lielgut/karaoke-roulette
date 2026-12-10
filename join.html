@@ -1,0 +1,372 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1b0206">
+<title>Karaoke Roulette — Join</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bungee&family=Bungee+Shade&family=Secular+One&family=Rubik:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --gold:#f5c542; --gold-2:#c9971c; --gold-3:#fff1b8; --gold-dark:#7a5a0c;
+  --red-dark:#5c0611; --felt:#0e6b43; --felt-dark:#063d27;
+  --display:"Bungee","Secular One","Impact",sans-serif;
+  --shade:"Bungee Shade","Secular One","Impact",sans-serif;
+}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;min-height:100%}
+body{
+  font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,"Rubik",sans-serif;color:var(--gold-3);
+  background:radial-gradient(ellipse at 50% -20%,rgba(255,90,90,.28),transparent 60%),
+    radial-gradient(ellipse at center,#4d0812 0%,#1b0206 78%);
+  background-attachment:fixed;min-height:100dvh;
+  padding:max(16px,env(safe-area-inset-top)) 16px max(16px,env(safe-area-inset-bottom));
+}
+:lang(he) body{font-family:"Rubik",system-ui,sans-serif}
+button,input{font:inherit}
+button{cursor:pointer}
+button:focus-visible,input:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.hidden{display:none!important}
+main{max-width:440px;margin:0 auto;display:flex;flex-direction:column;gap:14px}
+header{display:flex;align-items:center;justify-content:space-between;gap:10px}
+h1{margin:0;font-family:var(--shade);font-weight:400;font-size:26px;line-height:1.1;color:var(--gold);
+  text-shadow:0 0 10px rgba(245,197,66,.6),0 2px 0 var(--gold-dark)}
+.card{background:radial-gradient(ellipse at top,var(--felt),var(--felt-dark));border:4px solid var(--gold-2);border-radius:18px;
+  padding:18px;box-shadow:inset 0 0 30px rgba(0,0,0,.45),0 8px 24px rgba(0,0,0,.5)}
+.card h2{margin:0 0 10px;font-family:var(--display);font-weight:400;font-size:19px;color:var(--gold)}
+.btn{border:2px solid var(--gold);border-radius:12px;padding:10px 16px;min-height:48px;
+  background:linear-gradient(180deg,#2a0508,#120103);color:var(--gold);font-family:var(--display);font-size:15px;
+  box-shadow:0 3px 0 var(--gold-dark)}
+.btn:active:not(:disabled){transform:translateY(2px);box-shadow:0 1px 0 var(--gold-dark)}
+.btn:disabled{opacity:.45}
+.btn.gold{background:linear-gradient(180deg,#ffe48a,#d9a521 55%,#a87910);color:#3a1a00;border-color:#fff1b8;box-shadow:0 3px 0 #6b4a05}
+.btn.wide{width:100%}
+.btn.sm{font-size:13px;min-height:38px;padding:6px 12px}
+label{display:block;font-weight:600;color:#fff;margin:12px 0 6px}
+input[type=text]{width:100%;min-height:50px;padding:10px 14px;border-radius:12px;font-size:18px;
+  border:2px solid rgba(245,197,66,.55);background:rgba(0,0,0,.35);color:#fff}
+input::placeholder{color:rgba(255,255,255,.45)}
+.avatars{display:grid;grid-template-columns:repeat(6,1fr);gap:8px}
+.avatars button{aspect-ratio:1;font-size:26px;line-height:1;border-radius:12px;border:2px solid rgba(245,197,66,.3);background:rgba(0,0,0,.3);padding:0}
+.avatars button[aria-pressed=true]{border-color:var(--gold);background:rgba(245,197,66,.3);box-shadow:0 0 0 2px var(--gold)}
+.hint{font-size:14px;color:#cfe9dc;margin:8px 0 0}
+.err{color:#ffb3b3}
+.me{display:flex;align-items:center;gap:14px}
+.me .av{font-size:56px;line-height:1}
+.me b{display:block;font-size:22px;color:#fff;line-height:1.2;overflow-wrap:anywhere}
+.me span{font-size:14px;color:#cfe9dc}
+.room{font-family:ui-monospace,Menlo,monospace;letter-spacing:.12em;color:var(--gold)}
+.up{text-align:center;border-color:var(--gold);animation:glow 1.2s ease-in-out infinite alternate}
+.up .big{font-family:var(--display);font-size:30px;color:var(--gold);line-height:1.15}
+.up .song{font-size:18px;color:#fff;margin-top:8px;font-weight:600}
+@keyframes glow{from{box-shadow:0 0 10px rgba(245,197,66,.4)}to{box-shadow:0 0 34px rgba(245,197,66,.95)}}
+.now{font-size:15px;color:#fff}
+.now small{display:block;color:#cfe9dc;font-size:13px}
+.stat{display:flex;justify-content:space-between;align-items:center;font-size:15px}
+.stat b{font-family:var(--display);font-size:22px;color:var(--gold)}
+.center{text-align:center}
+.dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:#8ee6b4;margin-inline-end:6px;vertical-align:middle}
+.dot.off{background:#ff8a8a}
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1 data-i18n="title">Karaoke Roulette</h1>
+    <button class="btn sm" id="langBtn" type="button">עב</button>
+  </header>
+
+  <!-- Connecting / errors -->
+  <section class="card center" id="vMsg">
+    <p id="msgText" data-i18n="connecting">Connecting…</p>
+    <button class="btn gold hidden" id="retryBtn" type="button" data-i18n="retry">↻ Try again</button>
+  </section>
+
+  <!-- Enter a room code (opened without a link) -->
+  <section class="card hidden" id="vCode">
+    <h2 data-i18n="codeTitle">🎲 Join a game</h2>
+    <form id="codeForm" autocomplete="off">
+      <label for="codeInput" data-i18n="codeLabel">Room code</label>
+      <input type="text" id="codeInput" dir="ltr" maxlength="8" autocapitalize="characters" style="text-transform:uppercase;letter-spacing:.2em">
+      <p class="hint err" id="codeErr"></p>
+      <button class="btn gold wide" type="submit" data-i18n="next">Next</button>
+    </form>
+  </section>
+
+  <!-- Name + avatar -->
+  <section class="card hidden" id="vJoin">
+    <h2 data-i18n="joinTitle">🎤 Take a seat</h2>
+    <form id="joinForm" autocomplete="off">
+      <label for="nameInput" data-i18n="nameLabel">Your name</label>
+      <input type="text" id="nameInput" dir="auto" maxlength="30" autocomplete="nickname" enterkeyhint="done">
+      <label data-i18n="avatarLabel">Pick an avatar</label>
+      <div class="avatars" id="avatars" role="group"></div>
+      <p class="hint err" id="joinErr"></p>
+      <button class="btn gold wide" type="submit" id="joinBtn" style="margin-top:14px" data-i18n="joinBtn">🎰 Join the game</button>
+    </form>
+  </section>
+
+  <!-- In the game -->
+  <section class="hidden" id="vIn" style="display:flex;flex-direction:column;gap:14px">
+    <div class="card up hidden" id="upCard">
+      <div class="big" data-i18n="youreUp">🎤 You're up!</div>
+      <div class="song" id="upSong" dir="auto"></div>
+      <p class="hint" id="upWith"></p>
+    </div>
+    <div class="card">
+      <div class="me"><span class="av" id="meAv"></span><div><b id="meName" dir="auto"></b>
+        <span><span class="dot" id="liveDot"></span><span id="liveText"></span> · <span data-i18n="roomLbl">Room</span> <span class="room" id="meRoom"></span></span></div></div>
+    </div>
+    <div class="card">
+      <div class="stat"><span data-i18n="timesSung">Times you've sung</span><b id="meSung">0</b></div>
+      <p class="now" id="nowText"></p>
+    </div>
+    <button class="btn wide" id="exitBtn" type="button" data-i18n="exit">🚪 Exit session</button>
+  </section>
+
+  <!-- Left / removed / ended -->
+  <section class="card center hidden" id="vOut">
+    <p id="outText"></p>
+    <button class="btn gold wide hidden" id="rejoinBtn" type="button" data-i18n="rejoin">🎰 Join again</button>
+  </section>
+</main>
+
+<script>
+{
+const SB_URL = 'https://yvnjqsphchkludihlfeq.supabase.co';
+const SB_KEY = 'sb_publishable_brEz0b3Y5N0ePoPxHIwt-g_SOA9uGA_'; // public by design; database rules protect the data
+const SB_LIB = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/+esm';
+const ME_KEY = 'karaokeRoulette.me'; // {name, avatar, room} remembered on this phone
+const AVATARS = ['🎤','🎸','🥁','🎹','🎷','🎺','🦄','🐱','🐶','🦊','🐼','🐸','🦁','🐯','🐵','🐙','🦖','🌟','🔥','💎','👑','🍕','🚀','😎'];
+
+const I18N = {
+  en: {
+    title: 'Karaoke Roulette', langBtn: 'עב', connecting: 'Connecting to the game…', retry: '↻ Try again',
+    offline: "Can't reach the game right now. Check your connection and try again — or ask the host to add your name by hand.",
+    codeTitle: '🎲 Join a game', codeLabel: 'Room code (shown on the big screen)', next: 'Next',
+    noRoom: 'No game with that code — check the big screen', ended: 'This session has ended. Thanks for singing! 🎶',
+    joinTitle: '🎤 Take a seat', nameLabel: 'Your name', avatarLabel: 'Pick an avatar', joinBtn: '🎰 Join the game',
+    needName: 'Type your name first', joinFail: "Couldn't join — try again",
+    youreUp: "🎤 You're up!", with: 'with {names}', roomLbl: 'Room', timesSung: "Times you've sung",
+    live: 'Connected', reconnecting: 'Reconnecting…', waiting: 'Waiting for the next spin… 🎰',
+    nowSinging: 'Now singing', exit: '🚪 Exit session', askExit: 'Leave this session?',
+    left: 'You left the session.', removed: 'The host removed you from the session.', rejoin: '🎰 Join again',
+    and: ' & '
+  },
+  he: {
+    title: 'רולטת קריוקי', langBtn: 'EN', connecting: 'מתחבר למשחק…', retry: '↻ לנסות שוב',
+    offline: 'אין חיבור למשחק כרגע. בדקו את החיבור ונסו שוב — או בקשו מהמארח/ת להוסיף את השם שלכם ידנית.',
+    codeTitle: '🎲 הצטרפות למשחק', codeLabel: 'קוד החדר (מופיע על המסך הגדול)', next: 'המשך',
+    noRoom: 'אין משחק עם הקוד הזה — בדקו במסך הגדול', ended: 'הסשן הסתיים. תודה ששרתם! 🎶',
+    joinTitle: '🎤 תפסו מקום', nameLabel: 'השם שלכם', avatarLabel: 'בחרו אווטאר', joinBtn: '🎰 הצטרפות למשחק',
+    needName: 'כתבו קודם את השם', joinFail: 'ההצטרפות נכשלה — נסו שוב',
+    youreUp: '🎤 תורך לשיר!', with: 'עם {names}', roomLbl: 'חדר', timesSung: 'כמה פעמים שרת',
+    live: 'מחובר/ת', reconnecting: 'מתחבר מחדש…', waiting: 'מחכים לסיבוב הבא… 🎰',
+    nowSinging: 'שרים עכשיו', exit: '🚪 יציאה מהסשן', askExit: 'לצאת מהסשן?',
+    left: 'יצאת מהסשן.', removed: 'המארח/ת הוציא/ה אותך מהסשן.', rejoin: '🎰 להצטרף שוב',
+    and: ' ו'
+  }
+};
+const $ = id => document.getElementById(id);
+const loadMe = () => { try { return JSON.parse(localStorage.getItem(ME_KEY)) || {}; } catch (e) { return {}; } };
+const saveMe = m => { try { localStorage.setItem(ME_KEY, JSON.stringify(m)); } catch (e) {} };
+let me = loadMe();
+let lang = me.lang || (/^he|^iw/i.test(navigator.language || '') ? 'he' : 'en');
+const t = (k, v = {}) => (I18N[lang][k] ?? I18N.en[k] ?? k).replace(/\{(\w+)\}/g, (_, x) => v[x] ?? '');
+const timeout = (p, ms = 12000) => Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), ms))]);
+
+let client = null, code = '', roomId = null, player = null, room = null, channel = null, chosen = me.avatar || AVATARS[0];
+let view = 'vMsg', msgKey = 'connecting', outKey = '', retryFn = null, liveOk = false;
+
+function show(id) {
+  view = id;
+  for (const v of ['vMsg', 'vCode', 'vJoin', 'vIn', 'vOut']) $(v).classList.toggle('hidden', v !== id);
+}
+function message(key, retry = null) {
+  msgKey = key; retryFn = retry;
+  $('msgText').textContent = t(key);
+  $('retryBtn').classList.toggle('hidden', !retry);
+  show('vMsg');
+}
+function applyLang() {
+  document.documentElement.lang = lang; document.documentElement.dir = lang === 'he' ? 'rtl' : 'ltr';
+  document.title = t('title');
+  document.querySelectorAll('[data-i18n]').forEach(el => { el.textContent = t(el.dataset.i18n); });
+  $('langBtn').textContent = t('langBtn');
+  $('msgText').textContent = t(msgKey);
+  if (outKey) $('outText').textContent = t(outKey);
+  renderIn();
+}
+$('langBtn').addEventListener('click', () => { lang = lang === 'he' ? 'en' : 'he'; me.lang = lang; saveMe(me); applyLang(); });
+$('retryBtn').addEventListener('click', () => retryFn && retryFn());
+
+$('avatars').innerHTML = AVATARS.map(a => `<button type="button" aria-pressed="false">${a}</button>`).join('');
+function pickAvatar(a) {
+  chosen = a;
+  $('avatars').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.textContent === a)));
+}
+$('avatars').addEventListener('click', e => { const b = e.target.closest('button'); if (b) pickAvatar(b.textContent); });
+
+let made = null, signedIn = false;
+async function connect() {
+  if (!made) {
+    const { createClient } = await timeout(import(SB_LIB));
+    made = createClient(SB_URL, SB_KEY, { auth: { storageKey: 'karaokeRoulette.phoneAuth' } });
+  }
+  if (!signedIn) {
+    const { data } = await timeout(made.auth.getSession());
+    // The anonymous login is kept on this phone, so coming back later finds the same player
+    if (!data.session) { const { error } = await timeout(made.auth.signInAnonymously()); if (error) throw error; }
+    signedIn = true;
+  }
+  return (client = made);
+}
+
+async function openRoom(c) {
+  code = c.trim().toUpperCase();
+  message('connecting');
+  try {
+    const sb = await connect();
+    const { data, error } = await timeout(sb.rpc('find_room', { p_code: code }));
+    if (error) throw error;
+    const r = data?.[0];
+    if (!r) { me.room = null; saveMe(me); showCode('noRoom'); return; }
+    if (r.closed) { me.room = null; saveMe(me); out('ended', false); return; }
+    roomId = r.room_id;
+    if (r.player_id && !r.left_at) { await enter(); return; }   // already in this game: straight back in
+    $('nameInput').value = r.name || me.name || '';
+    pickAvatar(r.avatar || me.avatar || chosen);
+    $('joinErr').textContent = '';
+    show('vJoin');
+    if (!$('nameInput').value) $('nameInput').focus();
+  } catch (e) {
+    console.warn(e);
+    message('offline', () => openRoom(code));
+  }
+}
+function showCode(errKey = '') {
+  $('codeInput').value = code || '';
+  $('codeErr').textContent = errKey ? t(errKey) : '';
+  show('vCode'); $('codeInput').focus();
+}
+$('codeForm').addEventListener('submit', e => {
+  e.preventDefault();
+  const c = $('codeInput').value.replace(/\s/g, '');
+  if (c) openRoom(c);
+});
+
+$('joinForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  const name = $('nameInput').value.trim();
+  if (!name) { $('joinErr').textContent = t('needName'); return $('nameInput').focus(); }
+  $('joinBtn').disabled = true; $('joinErr').textContent = '';
+  try {
+    const { error } = await timeout(client.rpc('join_room', { p_code: code, p_name: name, p_avatar: chosen }));
+    if (error) {
+      if (/room_closed/.test(error.message)) return out('ended', false);
+      if (/room_not_found/.test(error.message)) return showCode('noRoom');
+      throw error;
+    }
+    me = { ...me, name, avatar: chosen }; saveMe(me);
+    await enter();
+  } catch (err) {
+    console.warn(err);
+    $('joinErr').textContent = t('joinFail');
+  } finally { $('joinBtn').disabled = false; }
+});
+
+async function refresh() {
+  const [{ data: r, error: e1 }, { data: p, error: e2 }] = await Promise.all([
+    timeout(client.from('rooms').select('id, code, round, sung, closed_at').eq('id', roomId).maybeSingle()),
+    timeout(client.from('players').select('id, name, avatar, left_at').eq('room_id', roomId).maybeSingle())
+  ]);
+  if (e1 || e2) throw e1 || e2;
+  room = r; player = p;
+  if (!room || room.closed_at) { leaveLocal(); out('ended', false); return false; }
+  if (!player || player.left_at) { leaveLocal(); out('removed', true); return false; }
+  renderIn(); return true;
+}
+async function enter() {
+  me.room = code; saveMe(me);
+  if (!(await refresh())) return;
+  show('vIn');
+  subscribe();
+}
+function subscribe() {
+  if (channel) client.removeChannel(channel);
+  const ch = channel = client.channel(`room:${roomId}`, { config: { presence: { key: player.id } } });
+  ch.on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'rooms', filter: `id=eq.${roomId}` }, ({ new: r }) => {
+      const wasUp = isUp();
+      room = { ...room, ...r };
+      if (room.closed_at) { leaveLocal(); out('ended', false); return; }
+      renderIn();
+      if (!wasUp && isUp()) navigator.vibrate?.([200, 100, 200]);
+    })
+    .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'players', filter: `id=eq.${player.id}` }, ({ new: p }) => {
+      player = { ...player, ...p };
+      if (player.left_at && view === 'vIn') { leaveLocal(); out('removed', true); return; }
+      renderIn();
+    })
+    .subscribe(async status => {
+      if (ch !== channel) return;
+      liveOk = status === 'SUBSCRIBED';
+      if (liveOk) { await ch.track({ player_id: player.id }); refresh().catch(() => {}); }
+      renderIn();
+    });
+}
+const isUp = () => !!room?.round?.performers?.some(p => p.id && p.id === player?.id);
+function renderIn() {
+  if (!player || !room) return;
+  $('meAv').textContent = player.avatar; $('meName').textContent = player.name; $('meRoom').textContent = room.code || code;
+  $('liveDot').classList.toggle('off', !liveOk); $('liveText').textContent = t(liveOk ? 'live' : 'reconnecting');
+  $('meSung').textContent = room.sung?.[player.id] ?? 0;
+  const round = room.round, up = isUp();
+  $('upCard').classList.toggle('hidden', !up);
+  if (up) {
+    $('upSong').textContent = round.song?.title || '';
+    const others = round.performers.filter(p => p.id !== player.id).map(p => (p.avatar ? p.avatar + ' ' : '') + p.name);
+    $('upWith').textContent = others.length ? t('with', { names: others.join(t('and')) }) : '';
+  }
+  const now = $('nowText');
+  if (round && !up) {
+    now.innerHTML = '';
+    const sm = document.createElement('small'); sm.textContent = t('nowSinging');
+    const who = document.createElement('div'); who.dir = 'auto';
+    who.textContent = round.performers.map(p => (p.avatar ? p.avatar + ' ' : '') + p.name).join(t('and')) + ' — ' + (round.song?.title || '');
+    now.append(sm, who);
+  } else now.textContent = up ? '' : t('waiting');
+}
+function leaveLocal() {
+  if (channel) { client.removeChannel(channel); channel = null; }
+  me.room = null; saveMe(me);
+}
+function out(key, canRejoin) {
+  outKey = key; $('outText').textContent = t(key);
+  $('rejoinBtn').classList.toggle('hidden', !canRejoin);
+  show('vOut');
+}
+$('exitBtn').addEventListener('click', async () => {
+  if (!confirm(t('askExit'))) return;
+  $('exitBtn').disabled = true;
+  try { await timeout(client.from('players').update({ left_at: new Date().toISOString() }).eq('id', player.id)); }
+  catch (e) { console.warn(e); }
+  finally { $('exitBtn').disabled = false; }
+  leaveLocal(); out('left', true);
+});
+$('rejoinBtn').addEventListener('click', () => openRoom(code));
+// Phones drop the live connection while asleep; catch up when the page is visible again
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible' && view === 'vIn' && client) refresh().catch(() => {});
+});
+
+applyLang();
+const fromLink = new URLSearchParams(location.search).get('room');
+if (fromLink) openRoom(fromLink);
+else if (me.room) openRoom(me.room);
+else showCode();
+}
+</script>
+</body>
+</html>

@@ -154,6 +154,24 @@ details input{margin-top:8px}
 .by-link .add-song{margin-top:8px}
 .by-link input{margin-top:0}
 @media (max-width:520px){.yt-results{max-height:30vh}.yt-row img{width:64px}}
+/* Live session (phones) */
+.session-live{display:flex;gap:12px;align-items:center;margin-top:8px}
+.qr{background:#fff;border-radius:10px;padding:6px;line-height:0;border:3px solid var(--gold)}
+.qr svg{width:100%;height:auto;display:block}
+.qr-small{width:96px;flex:none;cursor:zoom-in;appearance:none;font:inherit}
+.qr-fail{display:block;font-size:11px;color:#333;line-height:1.3}
+.session-info{display:flex;flex-direction:column;gap:6px;min-width:0;font-size:14px}
+.session-info a{color:#cfe9dc;font-size:12px;overflow-wrap:anywhere}
+.room-code{font:700 22px/1 ui-monospace,Menlo,monospace;color:var(--gold);letter-spacing:.12em}
+.session-status:empty{display:none}
+.session-status.err{color:#ffb3b3}
+.qr-sheet{text-align:center}
+.qr-big{width:min(64vmin,420px);margin:12px auto}
+.room-big{margin:6px 0 0}
+.room-big b{font:700 40px/1.2 ui-monospace,Menlo,monospace;color:var(--gold);letter-spacing:.15em}
+.chip .av{font-size:16px;line-height:1}
+.chip.away .av{opacity:.45;filter:grayscale(1)}
+#qrModal{z-index:60}
 /* Settings */
 #settingsModal{z-index:60}
 .dialog.settings{text-align:start;max-width:520px}
@@ -396,6 +414,21 @@ td.num,th.num{text-align:end;white-space:nowrap;font-variant-numeric:tabular-num
     <p class="hint" id="playlistInfo"></p>
     <div class="row" style="margin-top:10px"><button class="btn gold" id="editSongsBtn" data-i18n="editSongs">✏️ Edit songs</button></div>
 
+    <h3 data-i18n="sessionH">📱 Phones</h3>
+    <div id="sessionIdle">
+      <p class="hint" data-i18n="sessionHint"></p>
+      <div class="row" style="margin-top:8px"><button class="btn gold" id="startSessionBtn" data-i18n="startSession">📱 Start a session</button></div>
+    </div>
+    <div class="session-live hidden" id="sessionLive">
+      <button class="qr qr-small" id="qrSmall" type="button" data-i18n-aria="showQr" data-i18n-title="showQr"></button>
+      <div class="session-info">
+        <div><span data-i18n="roomCodeLbl">Room</span> <b id="roomCode" class="room-code" dir="ltr"></b></div>
+        <a id="joinLink" target="_blank" rel="noopener" dir="ltr"></a>
+        <div class="row"><button class="btn sm gold" id="showQrBtn" type="button" data-i18n="showQr">⛶ Show QR</button><button class="btn sm" id="endSessionBtn" type="button" data-i18n="endSession">⏹ End</button></div>
+      </div>
+    </div>
+    <p class="hint session-status" id="sessionStatus" aria-live="polite"></p>
+
     <h3 data-i18n="playersH">Players at the table</h3>
     <form class="row" id="addForm">
       <input type="text" id="nameInput" dir="auto" data-i18n-ph="namePh" placeholder="Name (comma-separate several)" autocomplete="off">
@@ -529,6 +562,17 @@ td.num,th.num{text-align:end;white-space:nowrap;font-variant-numeric:tabular-num
       <button class="btn sm" id="songsCancel" data-i18n="cancel">Cancel</button>
       <button class="btn sm green" id="songsSave" data-i18n="save">💾 Save</button>
     </div>
+  </div>
+</div>
+
+<!-- Big QR code for joining -->
+<div class="modal hidden" id="qrModal" role="dialog" aria-modal="true">
+  <div class="sheet dialog qr-sheet">
+    <button class="btn icon close-x" id="qrClose" data-i18n-aria="close" aria-label="Close">✕</button>
+    <h2 data-i18n="scanToJoin">📱 Scan to join</h2>
+    <div class="qr qr-big" id="qrBig"></div>
+    <p class="room-big"><span data-i18n="roomCodeLbl">Room</span> <b id="roomCodeBig" dir="ltr"></b></p>
+    <p class="hint" dir="ltr" id="joinLinkBig"></p>
   </div>
 </div>
 
@@ -701,13 +745,23 @@ const I18N = {
     house: '🎲 The House', songbookH: 'Song book', editSongs: '✏️ Edit songs', songbookTitle: '🎵 The Song Book',
     songsHelp: 'Search YouTube and add a song with one click, or add one by link. Click any name in the list to rename it.',
     settings: 'Settings', settingsTitle: '⚙️ Settings', apiKeyLabel: '🔑 YouTube API key', apiKeyPh: 'Paste your key here',
-    apiKeyHint: 'Lets you search YouTube from the song book. The key is saved only in this browser. Use a YouTube Data API v3 key restricted to this website. Each search uses 100 of the 10,000 free daily units (about 100 searches a day).',
+    apiKeyHint: 'Optional backup. Song book search normally runs through the game server; if that is unavailable, this key is used instead. It is saved only in this browser. Use a YouTube Data API v3 key restricted to this website.',
+    sessionH: '📱 Phones', sessionHint: 'Start a session and players join from their phones by scanning a QR code.',
+    startSession: '📱 Start a session', sessionStarting: 'Starting a session…',
+    sessionFail: "Couldn't start a session right now — the game still works, add names by hand.",
+    sessionOffline: 'Lost connection to the session — retrying… The game still works.',
+    sessionGone: 'That session has ended.', sessionEnded: 'Session ended — the players stay at the table.',
+    endSession: '⏹ End', askEndSession: 'End the session? Phones will be disconnected; the names stay on the list.',
+    roomCodeLbl: 'Room', showQr: '⛶ Show QR', scanToJoin: '📱 Scan to join', qrFail: 'QR code unavailable — use the link',
+    playerJoined: '📱 {name} joined the table!', playerLeft: '👋 {name} left the session',
+    phoneOnline: 'Connected by phone', phoneAway: 'Phone not connected right now',
+    searchDown: "YouTube search isn't available right now — use Find on YouTube or add by link",
     getKey: 'Get a key in Google Cloud ↗', showKey: 'Show or hide the key', testKey: '🧪 Test key', removeKey: '🗑 Remove key',
     keyWorks: '✓ The key works', keySaved: '🔑 API key saved — YouTube search is on', keyRemoved: 'API key removed — YouTube search is off',
     keyMissing: 'Paste a key first', testing: 'Checking…',
     ytSearchPh: 'Search YouTube, e.g. Bohemian Rhapsody', ytSearch: '🔍 Search', ytFind: '🔍 Find on YouTube',
-    ytNoKeyHint: 'Without an API key, search opens YouTube in a new tab — copy the link and add it below.',
-    openSettings: '⚙️ Add an API key', searching: 'Searching YouTube…', noResults: 'No videos found — try other words',
+    ytNoKeyHint: "YouTube search isn't available right now, so Find on YouTube opens it in a new tab — copy the link and add it below.",
+    openSettings: '⚙️ Use your own API key', searching: 'Searching YouTube…', noResults: 'No videos found — try other words',
     inBook: '✓ In song book', errQuota: "Today's YouTube search quota is used up — try again tomorrow, or add by link",
     errKey: 'YouTube refused the request: {msg}', errNet: "Couldn't reach YouTube — check your connection",
     orByLink: 'Or add by link', ytOpened: 'Opened YouTube in a new tab — paste the video link below',
@@ -761,13 +815,23 @@ const I18N = {
     house: '🎲 הבית', songbookH: 'ספר השירים', editSongs: '✏️ עריכת שירים', songbookTitle: '🎵 ספר השירים',
     songsHelp: 'חפשו ביוטיוב והוסיפו שיר בלחיצה, או הוסיפו לפי קישור. לחצו על שם ברשימה כדי לשנות אותו.',
     settings: 'הגדרות', settingsTitle: '⚙️ הגדרות', apiKeyLabel: '🔑 מפתח API של יוטיוב', apiKeyPh: 'הדביקו כאן את המפתח',
-    apiKeyHint: 'מאפשר לחפש ביוטיוב מתוך ספר השירים. המפתח נשמר רק בדפדפן הזה. השתמשו במפתח של YouTube Data API v3 שמוגבל לאתר הזה. כל חיפוש צורך 100 מתוך 10,000 היחידות החינמיות ליום (כ-100 חיפושים ביום).',
+    apiKeyHint: 'גיבוי אופציונלי. החיפוש בספר השירים עובר בדרך כלל דרך שרת המשחק; אם הוא לא זמין, ישתמשו במפתח הזה. המפתח נשמר רק בדפדפן הזה. השתמשו במפתח של YouTube Data API v3 שמוגבל לאתר הזה.',
+    sessionH: '📱 טלפונים', sessionHint: 'פתחו סשן והשחקנים יצטרפו מהטלפון בסריקת קוד QR.',
+    startSession: '📱 פתיחת סשן', sessionStarting: 'פותח סשן…',
+    sessionFail: 'לא ניתן לפתוח סשן כרגע — המשחק עדיין עובד, הוסיפו שמות ידנית.',
+    sessionOffline: 'החיבור לסשן אבד — מנסה שוב… המשחק עדיין עובד.',
+    sessionGone: 'הסשן הזה הסתיים.', sessionEnded: 'הסשן הסתיים — השחקנים נשארים ליד השולחן.',
+    endSession: '⏹ סיום', askEndSession: 'לסיים את הסשן? הטלפונים ינותקו; השמות יישארו ברשימה.',
+    roomCodeLbl: 'חדר', showQr: '⛶ הצגת QR', scanToJoin: '📱 סרקו כדי להצטרף', qrFail: 'קוד QR לא זמין — השתמשו בקישור',
+    playerJoined: '📱 {name} הצטרפ/ה לשולחן!', playerLeft: '👋 {name} יצא/ה מהסשן',
+    phoneOnline: 'מחובר/ת בטלפון', phoneAway: 'הטלפון לא מחובר כרגע',
+    searchDown: 'החיפוש ביוטיוב לא זמין כרגע — השתמשו בחיפוש ביוטיוב או הוסיפו לפי קישור',
     getKey: 'קבלת מפתח ב-Google Cloud ↗', showKey: 'הצגה או הסתרה של המפתח', testKey: '🧪 בדיקת מפתח', removeKey: '🗑 הסרת מפתח',
     keyWorks: '✓ המפתח עובד', keySaved: '🔑 מפתח ה-API נשמר — החיפוש ביוטיוב פעיל', keyRemoved: 'מפתח ה-API הוסר — החיפוש ביוטיוב כבוי',
     keyMissing: 'הדביקו קודם מפתח', testing: 'בודק…',
     ytSearchPh: 'חיפוש ביוטיוב, לדוגמה: מטריקס', ytSearch: '🔍 חיפוש', ytFind: '🔍 חיפוש ביוטיוב',
-    ytNoKeyHint: 'בלי מפתח API החיפוש פותח את יוטיוב בכרטיסייה חדשה — העתיקו את הקישור והוסיפו אותו למטה.',
-    openSettings: '⚙️ הוספת מפתח API', searching: 'מחפש ביוטיוב…', noResults: 'לא נמצאו סרטונים — נסו מילים אחרות',
+    ytNoKeyHint: 'החיפוש ביוטיוב לא זמין כרגע, לכן הכפתור פותח את יוטיוב בכרטיסייה חדשה — העתיקו את הקישור והוסיפו אותו למטה.',
+    openSettings: '⚙️ שימוש במפתח API משלכם', searching: 'מחפש ביוטיוב…', noResults: 'לא נמצאו סרטונים — נסו מילים אחרות',
     inBook: '✓ בספר השירים', errQuota: 'מכסת החיפוש היומית ביוטיוב נגמרה — נסו שוב מחר, או הוסיפו לפי קישור',
     errKey: 'יוטיוב דחה את הבקשה: {msg}', errNet: 'אין חיבור ליוטיוב — בדקו את החיבור לאינטרנט',
     orByLink: 'או הוספה לפי קישור', ytOpened: 'יוטיוב נפתח בכרטיסייה חדשה — הדביקו למטה את הקישור לסרטון',
@@ -819,7 +883,7 @@ const I18N = {
 /* ================= State ================= */
 const LS_KEY = 'karaokeRoulette.v1';
 const DEFAULTS = {
-  songs: [], customSongs: false, participants: [], played: [], history: [],
+  songs: [], customSongs: false, participants: [], played: [], history: [], session: null,
   settings: { numPerformers: 3, fairOdds: false, noRepeats: true, muted: false, lang: '', ytKey: '' }
 };
 function load() {
@@ -894,7 +958,7 @@ function renderParticipants() {
   const el = $('chips');
   if (!state.participants.length) { el.innerHTML = `<span class="empty">${esc(t('noPlayers'))}</span>`; }
   else el.innerHTML = state.participants.map((p, i) =>
-    `<span class="chip"><bdi>${esc(p)}</bdi> <small title="${esc(t('performances'))}">${countOf(p)}</small><button data-i="${i}" aria-label="${esc(t('remove', { name: p }))}">×</button></span>`).join('');
+    `<span class="chip${chipState(p)}"${chipTitle(p)}>${avatarOf(p) ? `<span class="av">${esc(avatarOf(p))}</span>` : ''}<bdi>${esc(p)}</bdi> <small title="${esc(t('performances'))}">${countOf(p)}</small><button data-i="${i}" aria-label="${esc(t('remove', { name: p }))}">×</button></span>`).join('');
   renderPerfReels();
 }
 $('addForm').addEventListener('submit', e => {
@@ -911,6 +975,8 @@ $('addForm').addEventListener('submit', e => {
 $('chips').addEventListener('click', e => {
   const b = e.target.closest('button[data-i]'); if (!b) return;
   const name = state.participants[+b.dataset.i];
+  const phone = remoteByName(name);
+  if (phone) { delete state.session.players[phone[0]]; kickPlayer(phone[0]); }
   state.participants.splice(+b.dataset.i, 1);
   current.performers = current.performers.map(p => p === name ? null : p);
   save(); renderParticipants();
@@ -976,7 +1042,7 @@ function openSongs() {
   draft = state.songs.map(s => ({ ...s })); draftDirty = false; lastRemoved = null;
   $('songSearch').value = ''; $('newTitle').value = ''; $('newLink').value = ''; $('ytQuery').value = '';
   ytResults = []; renderYtResults();
-  $('byLink').open = !ytKey();
+  $('byLink').open = !canSearch();
   songsStatus(null); refreshYtMode();
   renderSongList();
   $('songsModal').classList.remove('hidden');
@@ -1069,8 +1135,28 @@ function renderYtResults() {
     </li>`;
   }).join('');
 }
+// Server search (key kept in a Supabase secret) → the user's own key → open YouTube in a new tab
+let serverDown = false;
+const canSearch = () => !serverDown || !!ytKey();
+async function serverSearch(q) {
+  const c = await sb();
+  const { data, error } = await timeout(c.functions.invoke('yt-search', { body: { q, max: 8 } }));
+  if (error) throw error.context?.status === 429 ? { key: 'errQuota' } : { key: 'searchDown' };
+  return (data?.items || []).map(it => ({ id: it.id, title: decodeHtml(it.title), channel: decodeHtml(it.channel) }));
+}
+async function searchYouTube(q) {
+  if (!serverDown) {
+    try { return await serverSearch(q); }
+    catch (e) {
+      if (e?.key === 'errQuota' && !ytKey()) throw e;
+      if (e?.key !== 'errQuota') { serverDown = true; console.warn('server search unavailable', e); }
+    }
+  }
+  if (ytKey()) return ytSearch(q, ytKey());
+  throw { key: 'searchDown' };
+}
 function refreshYtMode() {
-  const has = !!ytKey();
+  const has = canSearch();
   $('ytSearchBtn').textContent = t(has ? 'ytSearch' : 'ytFind');
   $('ytHint').innerHTML = has ? '' : `<span>${esc(t('ytNoKeyHint'))}</span> <button class="btn sm" type="button" data-open-settings>${esc(t('openSettings'))}</button>`;
   if (!has && ytResults.length) { ytResults = []; renderYtResults(); }
@@ -1081,19 +1167,20 @@ $('ytSearchForm').addEventListener('submit', async e => {
   const q = $('ytQuery').value.trim();
   if (!q) return $('ytQuery').focus();
   if (ytBusy) return;
-  const full = /karaoke|קריוקי/i.test(q) ? q : `${q} karaoke`, key = ytKey();
-  if (!key) {
+  const full = /karaoke|קריוקי/i.test(q) ? q : `${q} karaoke`;
+  if (!canSearch()) {
     window.open(`https://www.youtube.com/results?search_query=${encodeURIComponent(full)}`, '_blank', 'noopener');
     $('byLink').open = true; songsStatus('ytOpened');
     return;
   }
   ytBusy = true; $('ytSearchBtn').disabled = true; songsStatus('searching');
   try {
-    ytResults = await ytSearch(full, key);
+    ytResults = await searchYouTube(full);
     renderYtResults(); $('ytResults').scrollTop = 0;
     songsStatus(ytResults.length ? null : 'noResults');
   } catch (err) {
     songsStatus(err.key || 'errNet', err.vars || {}, true);
+    if (err.key === 'searchDown') { refreshYtMode(); $('byLink').open = true; }
   } finally { ytBusy = false; $('ytSearchBtn').disabled = false; }
 });
 $('ytResults').addEventListener('click', e => {
@@ -1105,6 +1192,189 @@ $('ytResults').addEventListener('click', e => {
   $('songSearch').value = ''; renderSongList(); renderYtResults(); flashRow(r.id);
   songsStatus('songAdded', { song: title }); sfx.click();
 });
+
+/* ================= Live session (Supabase) — optional: every failure falls back to the local game ================= */
+const SB_URL = 'https://yvnjqsphchkludihlfeq.supabase.co';
+const SB_KEY = 'sb_publishable_brEz0b3Y5N0ePoPxHIwt-g_SOA9uGA_'; // public by design; database rules protect the data
+const SB_LIB = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/+esm';
+const QR_LIB = 'https://cdn.jsdelivr.net/npm/qrcode-generator@2.0.4/+esm';
+const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+const timeout = (p, ms = 10000) => Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), ms))]);
+let sbReady = null, sbClient = null;
+// Loaded and signed in (anonymously) only when first needed, so the page never waits on the server
+function sb() {
+  return sbReady ||= timeout((async () => {
+    if (!sbClient) {
+      const { createClient } = await import(SB_LIB);
+      sbClient = createClient(SB_URL, SB_KEY, { auth: { storageKey: 'karaokeRoulette.auth' } });
+    }
+    const c = sbClient;
+    const { data } = await c.auth.getSession();
+    if (!data.session) { const { error } = await c.auth.signInAnonymously(); if (error) throw error; }
+    return c;
+  })(), 15000).catch(e => { sbReady = null; throw e; });
+}
+
+let roomChannel = null, online = new Set(), liveRound = null, retryTimer = null;
+const remoteByName = n => state.session && Object.entries(state.session.players).find(([, p]) => p.name.toLowerCase() === String(n).toLowerCase());
+const avatarOf = n => remoteByName(n)?.[1].avatar || '';
+const chipState = n => { const r = remoteByName(n); return r ? (online.has(r[0]) ? ' live' : ' away') : ''; };
+const chipTitle = n => { const r = remoteByName(n); return r ? ` title="${esc(t(online.has(r[0]) ? 'phoneOnline' : 'phoneAway'))}"` : ''; };
+const joinUrl = code => new URL(`join.html?room=${encodeURIComponent(code)}`, location.href).href;
+
+function sessionMsg(key, vars = {}, err = false) {
+  const el = $('sessionStatus');
+  el.textContent = key ? t(key, vars) : '';
+  el.classList.toggle('err', !!err);
+}
+let qrLib = null;
+async function drawQr(el, text) {
+  try {
+    qrLib ||= (await timeout(import(QR_LIB))).default;
+    const qr = qrLib(0, 'M'); qr.addData(text); qr.make();
+    el.innerHTML = qr.createSvgTag({ cellSize: 4, margin: 2, scalable: true });
+  } catch (e) { qrLib = null; el.innerHTML = `<span class="qr-fail">${esc(t('qrFail'))}</span>`; }
+}
+function renderSession() {
+  const s = state.session;
+  $('sessionIdle').classList.toggle('hidden', !!s);
+  $('sessionLive').classList.toggle('hidden', !s);
+  if (!s) return;
+  const url = joinUrl(s.code);
+  $('roomCode').textContent = s.code;
+  $('joinLink').href = url; $('joinLink').textContent = url.replace(/^https?:\/\//, '');
+  drawQr($('qrSmall'), url);
+}
+function openQr() {
+  const s = state.session; if (!s) return;
+  const url = joinUrl(s.code);
+  $('roomCodeBig').textContent = s.code; $('joinLinkBig').textContent = url;
+  drawQr($('qrBig'), url);
+  $('qrModal').classList.remove('hidden');
+}
+
+// A phone player's row arrived (initial load or realtime change)
+function applyPlayer(p, quiet = false) {
+  const players = state.session?.players; if (!players) return;
+  if (p.left_at) { if (players[p.id]) dropPlayer(p.id, quiet); return; }
+  const old = players[p.id], base = String(p.name).trim();
+  const taken = n => Object.entries(players).some(([id, q]) => id !== p.id && q.name.toLowerCase() === n.toLowerCase());
+  let name = base;
+  for (let k = 2; taken(name); k++) name = `${base} ${k}`; // two phones with the same name get numbered
+  players[p.id] = { name, avatar: p.avatar };
+  const i = old ? state.participants.indexOf(old.name) : -1;
+  if (i >= 0) state.participants[i] = name;
+  else if (!state.participants.some(n => n.toLowerCase() === name.toLowerCase())) state.participants.push(name);
+  if (!old && !quiet) { say('playerJoined', { name: `${p.avatar} ${name}` }); sfx.click(); }
+}
+function dropPlayer(id, quiet = false) {
+  const p = state.session?.players[id]; if (!p) return;
+  delete state.session.players[id];
+  state.participants = state.participants.filter(n => n !== p.name);
+  current.performers = current.performers.map(n => n === p.name ? null : n);
+  if (!quiet) say('playerLeft', { name: p.name });
+}
+function kickPlayer(id) {
+  sb().then(c => timeout(c.from('players').update({ left_at: new Date().toISOString() }).eq('id', id)))
+    .catch(e => console.warn('kick', e));
+}
+async function syncPlayers(c) {
+  const s = state.session; if (!s) return;
+  const { data, error } = await timeout(c.from('players').select('id, name, avatar, left_at').eq('room_id', s.roomId));
+  if (error) throw error;
+  const seen = new Set(data.map(p => p.id));
+  for (const p of data) applyPlayer(p, true);
+  for (const id of Object.keys(s.players)) if (!seen.has(id)) dropPlayer(id, true);
+  save(); renderParticipants();
+}
+function scheduleRetry() {
+  clearTimeout(retryTimer);
+  if (state.session) retryTimer = setTimeout(connectRoom, 20000);
+}
+async function connectRoom() {
+  const s = state.session; if (!s) return;
+  clearTimeout(retryTimer);
+  try {
+    const c = await sb();
+    const { data: room, error } = await timeout(c.from('rooms').select('id, closed_at').eq('id', s.roomId).maybeSingle());
+    if (error) throw error;
+    if (!room || room.closed_at) { endSessionLocal(); sessionMsg('sessionGone'); return; }
+    await syncPlayers(c);
+    if (roomChannel) c.removeChannel(roomChannel);
+    const ch = roomChannel = c.channel(`room:${s.roomId}`);
+    ch.on('postgres_changes', { event: '*', schema: 'public', table: 'players', filter: `room_id=eq.${s.roomId}` }, ({ new: p }) => {
+        if (!p?.id || !state.session) return;
+        const isNew = !state.session.players[p.id];
+        applyPlayer(p); save(); renderParticipants();
+        if (isNew) publishRound();
+      })
+      .on('presence', { event: 'sync' }, () => {
+        online = new Set(Object.values(ch.presenceState()).flat().map(x => x.player_id).filter(Boolean));
+        renderParticipants();
+      })
+      .subscribe(status => {
+        if (ch !== roomChannel) return;
+        if (status === 'SUBSCRIBED') { sessionMsg(null); syncPlayers(c).catch(() => {}); publishRound(); }
+        else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') sessionMsg('sessionOffline', {}, true);
+      });
+  } catch (e) {
+    console.warn('session connect failed', e);
+    sessionMsg('sessionOffline', {}, true); scheduleRetry();
+  }
+}
+async function startSession() {
+  $('startSessionBtn').disabled = true; sessionMsg('sessionStarting');
+  try {
+    const c = await sb();
+    let room = null;
+    for (let i = 0; i < 5 && !room; i++) {
+      const code = Array.from(crypto.getRandomValues(new Uint8Array(4)), b => CODE_CHARS[b % CODE_CHARS.length]).join('');
+      const { data, error } = await timeout(c.from('rooms').insert({ code }).select('id, code').single());
+      if (error && error.code !== '23505') throw error; // 23505: code already used, try another
+      room = data;
+    }
+    if (!room) throw new Error('no free room code');
+    state.session = { roomId: room.id, code: room.code, players: {} }; save();
+    sessionMsg(null); renderSession(); sfx.click();
+    connectRoom();
+  } catch (e) {
+    console.warn('start session failed', e);
+    sessionMsg('sessionFail', {}, true);
+  } finally { $('startSessionBtn').disabled = false; }
+}
+function endSessionLocal() {
+  const ch = roomChannel; roomChannel = null; clearTimeout(retryTimer);
+  if (ch) sbReady?.then(c => c.removeChannel(ch)).catch(() => {});
+  online = new Set(); liveRound = null;
+  state.session = null; save();
+  $('qrModal').classList.add('hidden');
+  renderSession(); renderParticipants();
+}
+// Tell the phones who is up and how many times each has sung (fire-and-forget)
+function publishRound() {
+  const s = state.session; if (!s) return;
+  const sung = Object.fromEntries(Object.entries(s.players).map(([id, p]) => [id, countOf(p.name)]));
+  const round = liveRound && {
+    song: { id: liveRound.songId, title: songName(liveRound) },
+    performers: liveRound.performers.map(n => ({ name: n, id: remoteByName(n)?.[0] || null, avatar: avatarOf(n) || null })),
+    at: liveRound.ts
+  };
+  sb().then(c => timeout(c.from('rooms').update({ round, sung }).eq('id', s.roomId)))
+    .then(r => r?.error && console.warn('publish', r.error))
+    .catch(e => console.warn('publish failed', e));
+}
+$('startSessionBtn').addEventListener('click', startSession);
+$('showQrBtn').addEventListener('click', openQr);
+$('qrSmall').addEventListener('click', openQr);
+$('qrClose').addEventListener('click', () => $('qrModal').classList.add('hidden'));
+$('qrModal').addEventListener('click', e => { if (e.target.id === 'qrModal') $('qrModal').classList.add('hidden'); });
+$('endSessionBtn').addEventListener('click', () => ask(t('askEndSession'), () => {
+  const id = state.session?.roomId;
+  endSessionLocal(); sessionMsg('sessionEnded');
+  if (id) sb().then(c => timeout(c.from('rooms').update({ closed_at: new Date().toISOString(), round: null }).eq('id', id)))
+    .catch(e => console.warn('end session', e));
+}));
+window.addEventListener('online', () => { if (state.session && !roomChannel) connectRoom(); });
 
 /* ================= Settings ================= */
 function settingsStatus(key, vars = {}, kind = '') {
@@ -1156,7 +1426,7 @@ function updatePlaylistInfo() {
 /* ================= Reels ================= */
 const PH = '<div class="item ph">★</div>';
 const songItem = s => s ? `<div class="item song-item"><img src="${thumb(s.id)}" alt="" loading="lazy"><div class="t" dir="auto" title="${esc(s.title)}">${esc(songName(s))}</div></div>` : PH;
-const perfItem = n => n ? `<div class="item"><span dir="auto">${esc(n)}</span></div>` : PH;
+const perfItem = n => n ? `<div class="item"><span dir="auto">${avatarOf(n) ? esc(avatarOf(n)) + ' ' : ''}${esc(n)}</span></div>` : PH;
 // Height of one reel item as rendered (the CSS sizes reels to the screen height)
 const reelH = reel => reel.querySelector('.strip .item')?.getBoundingClientRect().height || 80;
 function recenter(reel) {
@@ -1383,6 +1653,7 @@ function confirmRound() {
   if (!state.played.includes(entry.songId)) state.played.push(entry.songId);
   save(); renderParticipants(); updatePlaylistInfo();
   openStage(entry);
+  liveRound = entry; publishRound();
 }
 function openStage(entry) {
   stageEntry = entry;
@@ -1403,11 +1674,13 @@ function removeHistoryEntry(entry) {
   state.history.splice(i, 1);
   if (!state.history.some(h => h.songId === entry.songId)) state.played = state.played.filter(id => id !== entry.songId);
   save(); renderParticipants(); updatePlaylistInfo();
+  if (liveRound === entry) { liveRound = null; publishRound(); }
 }
 $('doneBtn').addEventListener('click', () => {
   closeStage();
   current = { song: null, performers: [] }; updateButtons();
   say('applause');
+  liveRound = null; publishRound();
 });
 $('swapSongBtn').addEventListener('click', () => {
   // undo this round's record, keep the performers, spin a new song
@@ -1474,6 +1747,7 @@ document.addEventListener('keydown', e => {
   if (e.key !== 'Escape') return;
   if (!$('confirmModal').classList.contains('hidden')) $('confirmModal').classList.add('hidden');
   else if (!$('settingsModal').classList.contains('hidden')) closeSettings();
+  else if (!$('qrModal').classList.contains('hidden')) $('qrModal').classList.add('hidden');
   else if (!$('statsModal').classList.contains('hidden')) $('statsModal').classList.add('hidden');
   else if (!$('songsModal').classList.contains('hidden')) closeSongs();
 });
@@ -1481,6 +1755,8 @@ document.addEventListener('keydown', e => {
 /* ================= Init ================= */
 renderControls();
 renderSongReelIdle();
+renderSession();
+if (state.session) connectRoom(); // resume the live session in the background
 if (state.songs.length && state.participants.length) lastSay = { key: 'welcome', vars: { s: state.songs.length, p: state.participants.length }, err: false };
 applyLang();
 }
