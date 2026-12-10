@@ -617,7 +617,7 @@ const I18N = {
     info: '<b>{total}</b> songs · <b>{played}</b> performed · <b>{left}</b> left',
     allSung: 'Every song has been sung! Reset songs in Stats or turn off "No repeat songs"',
     noOtherSongs: 'No other songs to pick from', needPlaylist: 'Add some songs to the song book first', needPlayers: 'Add some players first',
-    spinning: '🎰 Round and round she goes…', nobodyLeft: 'Nobody else is left at the table to swap in',
+    spinning: '🎰 Round and round she goes…', songPicked: '🎵 "{song}" — now, who will sing it?', nobodyLeft: 'Nobody else is left at the table to swap in',
     announce: '★ {names} — "{song}" ★',
     fairOn: '🍀 Fair odds ON — fresh voices get better odds', fairOff: 'Fair odds OFF — everyone has equal odds',
     applause: '👏 Big applause! Pull the lever for the next round',
@@ -660,7 +660,7 @@ const I18N = {
     info: '<b>{total}</b> שירים · <b>{played}</b> בוצעו · <b>{left}</b> נותרו',
     allSung: 'כל השירים כבר בוצעו! החזירו שירים בסטטיסטיקה או כבו את "בלי שירים חוזרים"',
     noOtherSongs: 'אין שירים אחרים לבחור מהם', needPlaylist: 'קודם הוסיפו שירים לספר השירים', needPlayers: 'קודם הוסיפו שחקנים',
-    spinning: '🎰 הגלגל מסתובב…', nobodyLeft: 'לא נשאר אף אחד אחר להחליף איתו',
+    spinning: '🎰 הגלגל מסתובב…', songPicked: '🎵 "{song}" — ועכשיו, מי ישיר את זה?', nobodyLeft: 'לא נשאר אף אחד אחר להחליף איתו',
     announce: '★ {names} — "{song}" ★',
     fairOn: '🍀 סיכויים הוגנים פועל — קולות חדשים מקבלים סיכוי גבוה יותר', fairOff: 'סיכויים הוגנים כבוי — לכולם סיכוי שווה',
     applause: '👏 מחיאות כפיים! משכו בידית לסיבוב הבא',
@@ -704,6 +704,7 @@ const t = (key, vars = {}) => {
 
 let current = { song: null, performers: [] };
 let spinning = false;
+const SONG_TO_PERFORMERS_PAUSE = 900; // ms between the song reel stopping and the performer reels starting
 const FAIR_FACTOR = 0.4; // each extra performance above the least-performed player multiplies odds by this
 
 const $ = id => document.getElementById(id);
@@ -954,8 +955,12 @@ async function spinAll() {
   const perfs = pickPerformers(reelCount, []);
   spinning = true; updateButtons(); pullLever();
   say('spinning');
-  const jobs = [spinReel($('songReel'), songFillers(22), songItem(song), 2100)];
-  for (let i = 0; i < reelCount; i++) jobs.push(spinReel(perfReel(i), perfFillers(16 + i * 6), perfItem(perfs[i]), 2600 + i * 500));
+  // Song first, a short dramatic pause, then the performers
+  await spinReel($('songReel'), songFillers(22), songItem(song), 2100);
+  say('songPicked', { song: songName(song) });
+  await new Promise(r => setTimeout(r, SONG_TO_PERFORMERS_PAUSE));
+  const jobs = [];
+  for (let i = 0; i < reelCount; i++) jobs.push(spinReel(perfReel(i), perfFillers(14 + i * 5), perfItem(perfs[i]), 1900 + i * 450));
   await Promise.all(jobs);
   current = { song, performers: perfs };
   spinning = false; sfx.jackpot(); coins(); announce(); updateButtons();
