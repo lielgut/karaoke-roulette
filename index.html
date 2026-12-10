@@ -137,6 +137,34 @@ details input{margin-top:8px}
   .sr-sung,.song-row a.btn{display:none} /* the thumbnail still opens the video */
 }
 .songs-status.err{color:#ffb3b3}
+/* YouTube search in the song book */
+.yt-search{grid-template-columns:minmax(0,1fr) auto}
+@media (max-width:640px){.yt-search{grid-template-columns:minmax(0,1fr) auto}}
+.yt-hint{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.yt-hint:empty{display:none}
+.yt-results{list-style:none;margin:8px 0 0;padding:0;overflow:auto;flex:none;max-height:34vh;border-radius:12px;
+  background:rgba(0,0,0,.35);border:2px solid rgba(245,197,66,.55)}
+.yt-row{display:flex;align-items:center;gap:10px;padding:6px 10px;border-bottom:1px solid rgba(255,255,255,.08)}
+.yt-row img{width:88px;aspect-ratio:16/9;object-fit:cover;border-radius:5px;background:#000;display:block}
+.yt-row .yr-meta{flex:1;min-width:0;line-height:1.3}
+.yt-row .yr-meta b{display:block;color:#fff;font-size:14px;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.yt-row .yr-meta span{font-size:12px;color:#cfe9dc}
+.yt-row .btn.sm,.yt-row .sr-sung{flex:none}
+.by-link{margin-top:8px}
+.by-link .add-song{margin-top:8px}
+.by-link input{margin-top:0}
+@media (max-width:520px){.yt-results{max-height:30vh}.yt-row img{width:64px}}
+/* Settings */
+#settingsModal{z-index:60}
+.dialog.settings{text-align:start;max-width:520px}
+.dialog.settings p.hint{font-size:13px;color:#cfe9dc}
+.settings label{display:block;font-weight:700;color:var(--gold);margin-top:14px}
+.key-row{display:flex;gap:8px;margin-top:6px}
+.key-row input{flex:1;font-family:ui-monospace,Menlo,monospace}
+.settings .hint a{color:var(--gold)}
+.settings-status{min-height:22px;margin-top:10px}
+.settings-status.err{color:#ffb3b3}
+.settings-status.ok{color:#8ee6b4}
 
 .chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
 .chip{
@@ -354,6 +382,7 @@ td.num,th.num{text-align:end;white-space:nowrap;font-variant-numeric:tabular-num
   </div>
   <div class="top-actions">
     <button class="btn gold" id="statsBtn" data-i18n="stats">📊 Stats</button>
+    <button class="btn icon" id="settingsBtn" data-i18n-aria="settings" data-i18n-title="settings" aria-label="Settings">⚙️</button>
     <button class="btn icon lang" id="langBtn">עב</button>
     <button class="btn icon" id="soundBtn" data-i18n-aria="soundToggle" aria-label="Toggle sound">🔊</button>
   </div>
@@ -475,12 +504,21 @@ td.num,th.num{text-align:end;white-space:nowrap;font-variant-numeric:tabular-num
     <button class="btn icon close-x" id="songsClose" data-i18n-aria="close" aria-label="Close">✕</button>
     <h2><span data-i18n="songbookTitle">🎵 The Song Book</span> <small id="songsCount"></small></h2>
     <p class="hint" data-i18n="songsHelp"></p>
-    <form class="add-song" id="addSongForm" autocomplete="off">
-      <input type="text" id="newTitle" dir="auto" data-i18n-ph="songNamePh" data-i18n-aria="songNameAria">
-      <input type="text" id="newLink" dir="ltr" inputmode="url" data-i18n-ph="songLinkPh" data-i18n-aria="songLinkPh">
-      <button class="btn gold" type="submit" data-i18n="addSong">➕ Add</button>
+    <form class="add-song yt-search" id="ytSearchForm" autocomplete="off">
+      <input type="search" id="ytQuery" dir="auto" data-i18n-ph="ytSearchPh" data-i18n-aria="ytSearchPh">
+      <button class="btn gold" type="submit" id="ytSearchBtn"></button>
     </form>
+    <div class="hint yt-hint" id="ytHint"></div>
     <div class="hint songs-status" id="songsStatus" aria-live="polite"></div>
+    <ul class="yt-results hidden" id="ytResults"></ul>
+    <details class="by-link" id="byLink">
+      <summary data-i18n="orByLink">Or add by link</summary>
+      <form class="add-song" id="addSongForm" autocomplete="off">
+        <input type="text" id="newTitle" dir="auto" data-i18n-ph="songNamePh" data-i18n-aria="songNameAria">
+        <input type="text" id="newLink" dir="ltr" inputmode="url" data-i18n-ph="songLinkPh" data-i18n-aria="songLinkPh">
+        <button class="btn gold" type="submit" data-i18n="addSong">➕ Add</button>
+      </form>
+    </details>
     <div class="songs-tools">
       <input type="search" id="songSearch" data-i18n-ph="searchSongs" data-i18n-aria="searchSongs">
       <span id="songsShown"></span>
@@ -491,6 +529,29 @@ td.num,th.num{text-align:end;white-space:nowrap;font-variant-numeric:tabular-num
       <button class="btn sm" id="songsCancel" data-i18n="cancel">Cancel</button>
       <button class="btn sm green" id="songsSave" data-i18n="save">💾 Save</button>
     </div>
+  </div>
+</div>
+
+<!-- Settings -->
+<div class="modal hidden" id="settingsModal" role="dialog" aria-modal="true">
+  <div class="sheet dialog settings">
+    <button class="btn icon close-x" id="settingsClose" data-i18n-aria="close" aria-label="Close">✕</button>
+    <h2 data-i18n="settingsTitle">⚙️ Settings</h2>
+    <form id="settingsForm" autocomplete="off">
+      <label for="apiKeyInput" data-i18n="apiKeyLabel">YouTube API key</label>
+      <div class="key-row">
+        <input type="password" id="apiKeyInput" dir="ltr" spellcheck="false" autocapitalize="off" autocomplete="off" data-i18n-ph="apiKeyPh">
+        <button class="btn icon" type="button" id="showKeyBtn" data-i18n-aria="showKey" data-i18n-title="showKey">👁</button>
+      </div>
+      <p class="hint" data-i18n="apiKeyHint"></p>
+      <p class="hint"><a href="https://console.cloud.google.com/apis/credentials" target="_blank" rel="noopener" data-i18n="getKey">Get a key in Google Cloud ↗</a></p>
+      <div class="settings-status" id="settingsStatus" aria-live="polite"></div>
+      <div class="stats-actions">
+        <button class="btn sm" type="button" id="removeKeyBtn" data-i18n="removeKey">🗑 Remove key</button>
+        <button class="btn sm" type="button" id="testKeyBtn" data-i18n="testKey">🧪 Test key</button>
+        <button class="btn sm green" type="submit" data-i18n="save">💾 Save</button>
+      </div>
+    </form>
   </div>
 </div>
 
@@ -638,7 +699,18 @@ const I18N = {
     docTitle: 'Karaoke Roulette', title: 'Karaoke Roulette', sub: '♠ ♥ Spin · Sing · Repeat ♦ ♣',
     stats: '📊 Stats', soundToggle: 'Toggle sound', langBtn: 'עב', langAria: 'עברית',
     house: '🎲 The House', songbookH: 'Song book', editSongs: '✏️ Edit songs', songbookTitle: '🎵 The Song Book',
-    songsHelp: 'Add a song with its name and YouTube link. Click any name in the list to rename it.',
+    songsHelp: 'Search YouTube and add a song with one click, or add one by link. Click any name in the list to rename it.',
+    settings: 'Settings', settingsTitle: '⚙️ Settings', apiKeyLabel: '🔑 YouTube API key', apiKeyPh: 'Paste your key here',
+    apiKeyHint: 'Lets you search YouTube from the song book. The key is saved only in this browser. Use a YouTube Data API v3 key restricted to this website. Each search uses 100 of the 10,000 free daily units (about 100 searches a day).',
+    getKey: 'Get a key in Google Cloud ↗', showKey: 'Show or hide the key', testKey: '🧪 Test key', removeKey: '🗑 Remove key',
+    keyWorks: '✓ The key works', keySaved: '🔑 API key saved — YouTube search is on', keyRemoved: 'API key removed — YouTube search is off',
+    keyMissing: 'Paste a key first', testing: 'Checking…',
+    ytSearchPh: 'Search YouTube, e.g. Bohemian Rhapsody', ytSearch: '🔍 Search', ytFind: '🔍 Find on YouTube',
+    ytNoKeyHint: 'Without an API key, search opens YouTube in a new tab — copy the link and add it below.',
+    openSettings: '⚙️ Add an API key', searching: 'Searching YouTube…', noResults: 'No videos found — try other words',
+    inBook: '✓ In song book', errQuota: "Today's YouTube search quota is used up — try again tomorrow, or add by link",
+    errKey: 'YouTube refused the request: {msg}', errNet: "Couldn't reach YouTube — check your connection",
+    orByLink: 'Or add by link', ytOpened: 'Opened YouTube in a new tab — paste the video link below',
     songNamePh: 'Song name, e.g. Queen - Bohemian Rhapsody', songNameAria: 'Song name', songLinkPh: 'YouTube link',
     addSong: '➕ Add', searchSongs: '🔍 Search songs', songsShown: '{shown} of {n}', songsCountH: '{n} songs',
     needName: 'Give the song a name', needLink: "That isn't a YouTube video link", dupSong: 'That video is already in the song book',
@@ -687,7 +759,18 @@ const I18N = {
     docTitle: 'רולטת קריוקי', title: 'רולטת קריוקי', sub: '♠ ♥ מסובבים · שרים · חוזר חלילה ♦ ♣',
     stats: '📊 סטטיסטיקה', soundToggle: 'הפעלה או השתקה של צלילים', langBtn: 'EN', langAria: 'English',
     house: '🎲 הבית', songbookH: 'ספר השירים', editSongs: '✏️ עריכת שירים', songbookTitle: '🎵 ספר השירים',
-    songsHelp: 'הוסיפו שיר עם שם וקישור ליוטיוב. לחצו על שם ברשימה כדי לשנות אותו.',
+    songsHelp: 'חפשו ביוטיוב והוסיפו שיר בלחיצה, או הוסיפו לפי קישור. לחצו על שם ברשימה כדי לשנות אותו.',
+    settings: 'הגדרות', settingsTitle: '⚙️ הגדרות', apiKeyLabel: '🔑 מפתח API של יוטיוב', apiKeyPh: 'הדביקו כאן את המפתח',
+    apiKeyHint: 'מאפשר לחפש ביוטיוב מתוך ספר השירים. המפתח נשמר רק בדפדפן הזה. השתמשו במפתח של YouTube Data API v3 שמוגבל לאתר הזה. כל חיפוש צורך 100 מתוך 10,000 היחידות החינמיות ליום (כ-100 חיפושים ביום).',
+    getKey: 'קבלת מפתח ב-Google Cloud ↗', showKey: 'הצגה או הסתרה של המפתח', testKey: '🧪 בדיקת מפתח', removeKey: '🗑 הסרת מפתח',
+    keyWorks: '✓ המפתח עובד', keySaved: '🔑 מפתח ה-API נשמר — החיפוש ביוטיוב פעיל', keyRemoved: 'מפתח ה-API הוסר — החיפוש ביוטיוב כבוי',
+    keyMissing: 'הדביקו קודם מפתח', testing: 'בודק…',
+    ytSearchPh: 'חיפוש ביוטיוב, לדוגמה: מטריקס', ytSearch: '🔍 חיפוש', ytFind: '🔍 חיפוש ביוטיוב',
+    ytNoKeyHint: 'בלי מפתח API החיפוש פותח את יוטיוב בכרטיסייה חדשה — העתיקו את הקישור והוסיפו אותו למטה.',
+    openSettings: '⚙️ הוספת מפתח API', searching: 'מחפש ביוטיוב…', noResults: 'לא נמצאו סרטונים — נסו מילים אחרות',
+    inBook: '✓ בספר השירים', errQuota: 'מכסת החיפוש היומית ביוטיוב נגמרה — נסו שוב מחר, או הוסיפו לפי קישור',
+    errKey: 'יוטיוב דחה את הבקשה: {msg}', errNet: 'אין חיבור ליוטיוב — בדקו את החיבור לאינטרנט',
+    orByLink: 'או הוספה לפי קישור', ytOpened: 'יוטיוב נפתח בכרטיסייה חדשה — הדביקו למטה את הקישור לסרטון',
     songNamePh: 'שם השיר, לדוגמה: מטריקס - מור', songNameAria: 'שם השיר', songLinkPh: 'קישור ליוטיוב',
     addSong: '➕ הוספה', searchSongs: '🔍 חיפוש שירים', songsShown: '{shown} מתוך {n}', songsCountH: '{n} שירים',
     needName: 'תנו לשיר שם', needLink: 'זה לא קישור לסרטון ביוטיוב', dupSong: 'הסרטון הזה כבר בספר השירים',
@@ -737,7 +820,7 @@ const I18N = {
 const LS_KEY = 'karaokeRoulette.v1';
 const DEFAULTS = {
   songs: [], customSongs: false, participants: [], played: [], history: [],
-  settings: { numPerformers: 3, fairOdds: false, noRepeats: true, muted: false, lang: '' }
+  settings: { numPerformers: 3, fairOdds: false, noRepeats: true, muted: false, lang: '', ytKey: '' }
 };
 function load() {
   try {
@@ -891,12 +974,14 @@ function flashRow(id) {
 }
 function openSongs() {
   draft = state.songs.map(s => ({ ...s })); draftDirty = false; lastRemoved = null;
-  $('songSearch').value = ''; $('newTitle').value = ''; $('newLink').value = '';
-  songsStatus(null);
+  $('songSearch').value = ''; $('newTitle').value = ''; $('newLink').value = ''; $('ytQuery').value = '';
+  ytResults = []; renderYtResults();
+  $('byLink').open = !ytKey();
+  songsStatus(null); refreshYtMode();
   renderSongList();
   $('songsModal').classList.remove('hidden');
   $('songList').scrollTop = 0;
-  $('newTitle').focus();
+  $('ytQuery').focus();
 }
 function closeSongs(force = false) {
   const hide = () => $('songsModal').classList.add('hidden');
@@ -952,6 +1037,114 @@ $('songsDefault').addEventListener('click', () => ask(t('askRestore'), () => {
   songsStatus('restored');
 }));
 for (const id of ['songsClose', 'songsCancel']) $(id).addEventListener('click', () => closeSongs());
+
+/* ================= YouTube search (needs the user's own API key, kept in this browser) ================= */
+const ytKey = () => (state.settings.ytKey || '').trim();
+const decodeHtml = s => new DOMParser().parseFromString(String(s ?? ''), 'text/html').documentElement.textContent;
+async function ytSearch(q, key, max = 8) {
+  const url = 'https://www.googleapis.com/youtube/v3/search?' +
+    new URLSearchParams({ part: 'snippet', type: 'video', maxResults: max, q, key });
+  let r;
+  try { r = await fetch(url); } catch (e) { throw { key: 'errNet' }; }
+  const data = await r.json().catch(() => ({}));
+  if (!r.ok) {
+    const reasons = (data.error?.errors || []).map(x => x.reason).join(' ');
+    if (/quota|rateLimit/i.test(reasons)) throw { key: 'errQuota' };
+    throw { key: 'errKey', vars: { msg: decodeHtml(data.error?.message || `HTTP ${r.status}`) } };
+  }
+  return (data.items || []).filter(it => it.id?.videoId).map(it => ({
+    id: it.id.videoId, title: decodeHtml(it.snippet?.title), channel: decodeHtml(it.snippet?.channelTitle)
+  }));
+}
+let ytResults = [], ytBusy = false;
+function renderYtResults() {
+  const ul = $('ytResults');
+  ul.classList.toggle('hidden', !ytResults.length);
+  ul.innerHTML = ytResults.map(r => {
+    const inBook = draft.some(s => s.id === r.id);
+    return `<li class="yt-row" data-id="${esc(r.id)}">
+      <a href="${ytUrl(r.id)}" target="_blank" rel="noopener" title="${esc(t('openYt'))}"><img src="${thumb(r.id)}" alt="" loading="lazy"></a>
+      <div class="yr-meta"><b dir="auto">${esc(r.title)}</b><span dir="auto">${esc(r.channel)}</span></div>
+      ${inBook ? `<span class="sr-sung">${esc(t('inBook'))}</span>` : `<button class="btn sm gold" type="button" data-add-yt>${esc(t('addSong'))}</button>`}
+    </li>`;
+  }).join('');
+}
+function refreshYtMode() {
+  const has = !!ytKey();
+  $('ytSearchBtn').textContent = t(has ? 'ytSearch' : 'ytFind');
+  $('ytHint').innerHTML = has ? '' : `<span>${esc(t('ytNoKeyHint'))}</span> <button class="btn sm" type="button" data-open-settings>${esc(t('openSettings'))}</button>`;
+  if (!has && ytResults.length) { ytResults = []; renderYtResults(); }
+}
+$('ytHint').addEventListener('click', e => { if (e.target.closest('[data-open-settings]')) openSettings(); });
+$('ytSearchForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  const q = $('ytQuery').value.trim();
+  if (!q) return $('ytQuery').focus();
+  if (ytBusy) return;
+  const full = /karaoke|קריוקי/i.test(q) ? q : `${q} karaoke`, key = ytKey();
+  if (!key) {
+    window.open(`https://www.youtube.com/results?search_query=${encodeURIComponent(full)}`, '_blank', 'noopener');
+    $('byLink').open = true; songsStatus('ytOpened');
+    return;
+  }
+  ytBusy = true; $('ytSearchBtn').disabled = true; songsStatus('searching');
+  try {
+    ytResults = await ytSearch(full, key);
+    renderYtResults(); $('ytResults').scrollTop = 0;
+    songsStatus(ytResults.length ? null : 'noResults');
+  } catch (err) {
+    songsStatus(err.key || 'errNet', err.vars || {}, true);
+  } finally { ytBusy = false; $('ytSearchBtn').disabled = false; }
+});
+$('ytResults').addEventListener('click', e => {
+  const b = e.target.closest('[data-add-yt]'); if (!b) return;
+  const r = ytResults.find(x => x.id === b.closest('.yt-row').dataset.id); if (!r) return;
+  if (draft.some(s => s.id === r.id)) { songsStatus('dupSong', {}, true); return; }
+  const title = cleanTitle(r.title);
+  draft.unshift({ id: r.id, title }); draftDirty = true; lastRemoved = null;
+  $('songSearch').value = ''; renderSongList(); renderYtResults(); flashRow(r.id);
+  songsStatus('songAdded', { song: title }); sfx.click();
+});
+
+/* ================= Settings ================= */
+function settingsStatus(key, vars = {}, kind = '') {
+  const el = $('settingsStatus');
+  el.textContent = key ? t(key, vars) : '';
+  el.className = 'settings-status' + (kind ? ' ' + kind : '');
+}
+function openSettings() {
+  $('apiKeyInput').value = ytKey(); $('apiKeyInput').type = 'password';
+  settingsStatus(null);
+  $('settingsModal').classList.remove('hidden');
+  $('apiKeyInput').focus();
+}
+const closeSettings = () => $('settingsModal').classList.add('hidden');
+function setKey(key) {
+  state.settings.ytKey = key; save(); refreshYtMode();
+  if (!$('songsModal').classList.contains('hidden')) { songsStatus(key ? 'keySaved' : 'keyRemoved'); if (key) $('byLink').open = false; }
+}
+$('settingsBtn').addEventListener('click', openSettings);
+$('settingsClose').addEventListener('click', closeSettings);
+$('settingsModal').addEventListener('click', e => { if (e.target.id === 'settingsModal') closeSettings(); });
+$('showKeyBtn').addEventListener('click', () => {
+  const i = $('apiKeyInput'); i.type = i.type === 'password' ? 'text' : 'password'; i.focus();
+});
+$('testKeyBtn').addEventListener('click', async () => {
+  const key = $('apiKeyInput').value.trim();
+  if (!key) { settingsStatus('keyMissing', {}, 'err'); return $('apiKeyInput').focus(); }
+  settingsStatus('testing'); $('testKeyBtn').disabled = true;
+  try { await ytSearch('karaoke', key, 1); settingsStatus('keyWorks', {}, 'ok'); }
+  catch (err) { settingsStatus(err.key || 'errNet', err.vars || {}, 'err'); }
+  finally { $('testKeyBtn').disabled = false; }
+});
+$('removeKeyBtn').addEventListener('click', () => {
+  $('apiKeyInput').value = ''; setKey(''); settingsStatus('keyRemoved');
+});
+$('settingsForm').addEventListener('submit', e => {
+  e.preventDefault();
+  const key = $('apiKeyInput').value.trim();
+  setKey(key); closeSettings(); say(key ? 'keySaved' : 'keyRemoved'); sfx.click();
+});
 
 function updatePlaylistInfo() {
   const total = state.songs.length;
@@ -1150,7 +1343,8 @@ function applyLang() {
   $('langBtn').setAttribute('aria-label', t('langAria'));
   renderParticipants(); updatePlaylistInfo(); updateButtons(); rerenderTicker();
   if (!$('statsModal').classList.contains('hidden')) renderStats();
-  if (!$('songsModal').classList.contains('hidden')) { renderSongList(); songsStatus(null); }
+  if (!$('songsModal').classList.contains('hidden')) { renderSongList(); renderYtResults(); refreshYtMode(); songsStatus(null); }
+  if (!$('settingsModal').classList.contains('hidden')) settingsStatus(null);
   if (stageEntry && !$('stageModal').classList.contains('hidden')) $('stagePerf').textContent = names(stageEntry.performers);
 }
 $('langBtn').addEventListener('click', () => {
@@ -1279,6 +1473,7 @@ for (const id of ['statsModal', 'confirmModal']) $(id).addEventListener('click',
 document.addEventListener('keydown', e => {
   if (e.key !== 'Escape') return;
   if (!$('confirmModal').classList.contains('hidden')) $('confirmModal').classList.add('hidden');
+  else if (!$('settingsModal').classList.contains('hidden')) closeSettings();
   else if (!$('statsModal').classList.contains('hidden')) $('statsModal').classList.add('hidden');
   else if (!$('songsModal').classList.contains('hidden')) closeSongs();
 });
