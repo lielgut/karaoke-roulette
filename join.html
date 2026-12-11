@@ -80,6 +80,9 @@ input[type=search]{width:100%;min-height:50px;padding:10px 14px;border-radius:12
 .list .meta b{display:block;color:#fff;font-size:15px;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
 .list .meta span{display:block;font-size:12.5px;color:#cfe9dc}
 .list button.pick{all:unset;display:flex;align-items:center;gap:10px;flex:1;min-width:0;cursor:pointer}
+.list .gift,.picked .gift{flex:none;width:64px;aspect-ratio:16/9;border-radius:6px;background:linear-gradient(135deg,#5a1a8a,#b8325a);display:grid;place-items:center;font-size:22px}
+.picked .gift{width:96px;border-radius:8px;font-size:30px}
+.surprise-btn{margin-bottom:10px}
 .list .tag{flex:none;font-size:12px;color:#063d27;background:#8ee6b4;border-radius:999px;padding:2px 8px}
 .list h4{margin:8px 0 0;font-size:13px;color:var(--gold);font-weight:600}
 .seg{display:flex;gap:8px}
@@ -168,10 +171,13 @@ input[type=search]{width:100%;min-height:50px;padding:10px 14px;border-radius:12
       <h2 id="addTitle"></h2>
       <div class="picked hidden" id="pickedBox">
         <img id="pickedImg" alt="">
+        <span class="gift hidden" id="pickedGift" aria-hidden="true">🎁</span>
         <b id="pickedTitle" dir="auto"></b>
         <button class="btn sm" type="button" id="changeSong" data-i18n="change">Change</button>
       </div>
+      <p class="hint" id="pickedHint"></p>
       <div id="searchBox">
+        <button class="btn wide surprise-btn" type="button" id="surpriseBtn" data-i18n="surpriseMe">🎁 Surprise me — a random song</button>
         <form class="row" id="songSearchForm" autocomplete="off">
           <input type="search" id="songQuery" dir="auto" enterkeyhint="search" data-i18n-ph="searchPh">
           <button class="btn gold" type="submit" data-i18n="searchYt">🔍 YouTube</button>
@@ -237,7 +243,9 @@ const I18N = {
     askRemove: 'Remove this song from the queue?', editReq: 'Edit', removeReq: 'Remove',
     joinSongs: '🙋 Join a song', joinHint: "Songs with open seats. Tap I'm in to sing along — if more people are in than there are seats, the slot machine picks among them.",
     imIn: "🙋 I'm in", youreIn: "✓ You're in", byWho: "{name}'s pick", openN: '{n} open', interestedN: '🙋 {n}',
-    wantJoin: '🙋 {n} want to join', joinFail: "Couldn't update — try again"
+    wantJoin: '🙋 {n} want to join', interestFail: "Couldn't update — try again",
+    surpriseMe: '🎁 Surprise me — a random song', surpriseSong: 'Surprise song',
+    surpriseHint: "The slot machine picks the song when it's your turn — nobody knows it until then, not even you"
   },
   he: {
     title: 'רולטת קריוקי', langBtn: 'EN', connecting: 'מתחבר למשחק…', retry: '↻ לנסות שוב',
@@ -265,7 +273,9 @@ const I18N = {
     askRemove: 'להסיר את השיר מהתור?', editReq: 'עריכה', removeReq: 'הסרה',
     joinSongs: '🙋 הצטרפות לשיר', joinHint: 'שירים עם מקומות פנויים. לחצו "אני בפנים" כדי לשיר יחד — אם יש יותר מתעניינים ממקומות, מכונת המזל תבחר מביניהם.',
     imIn: '🙋 אני בפנים', youreIn: '✓ את/ה בפנים', byWho: 'הבחירה של {name}', openN: '{n} פנויים', interestedN: '🙋 {n}',
-    wantJoin: '🙋 {n} רוצים להצטרף', joinFail: 'העדכון נכשל — נסו שוב'
+    wantJoin: '🙋 {n} רוצים להצטרף', interestFail: 'העדכון נכשל — נסו שוב',
+    surpriseMe: '🎁 הפתיעו אותי — שיר אקראי', surpriseSong: 'שיר הפתעה',
+    surpriseHint: 'מכונת המזל תבחר את השיר כשיגיע התור שלך — אף אחד לא יודע מה הוא עד אז, גם לא את/ה'
   }
 };
 const $ = id => document.getElementById(id);
@@ -471,13 +481,13 @@ const nameOf = id => { const p = (room?.table_players || []).find(x => x.id === 
 const singingIn = q => (q.partners || []).some(p => p.id ? p.id === player.id : p.name === player.name);
 function renderJoinable() {
   if (!player) return;
-  const list = queue.filter(q => q.kind === 'song' && q.requester_id !== player.id && openSeats(q) > 0 && !singingIn(q));
+  const list = queue.filter(q => q.kind !== 'random' && q.requester_id !== player.id && openSeats(q) > 0 && !singingIn(q));
   $('joinCard').classList.toggle('hidden', !list.length);
   $('openSongs').innerHTML = list.map(q => {
     const n = interestIn(q.id).length, mine = interestIn(q.id).some(i => i.player_id === player.id);
     return `<li data-id="${esc(q.id)}">
-      <img src="${thumb(q.song_id)}" alt="" loading="lazy">
-      <div class="meta"><b dir="auto">${esc(q.title)}</b><span dir="auto">${esc(t('byWho', { name: nameOf(q.requester_id) }))} · ${esc(t('openN', { n: openSeats(q) }))}${n ? ' · ' + esc(t('interestedN', { n })) : ''}</span></div>
+      ${entryArt(q)}
+      <div class="meta"><b dir="auto">${esc(entryTitle(q))}</b><span dir="auto">${esc(t('byWho', { name: nameOf(q.requester_id) }))} · ${esc(t('openN', { n: openSeats(q) }))}${n ? ' · ' + esc(t('interestedN', { n })) : ''}</span></div>
       <button class="join-btn" type="button" aria-pressed="${mine}">${esc(t(mine ? 'youreIn' : 'imIn'))}</button>
     </li>`;
   }).join('');
@@ -492,9 +502,12 @@ $('openSongs').addEventListener('click', async e => {
     interest = interest.filter(x => !(x.queue_id === id && x.player_id === player.id));
     if (on) { interest.push({ queue_id: id, player_id: player.id }); navigator.vibrate?.(40); }
     renderIn();
-  } catch (err) { console.warn(err); alert(t('joinFail')); b.disabled = false; }
+  } catch (err) { console.warn(err); alert(t('interestFail')); b.disabled = false; }
 });
 const thumb = id => `https://i.ytimg.com/vi/${encodeURIComponent(id)}/mqdefault.jpg`;
+// A surprise request has no song until the host's reels pick it
+const entryArt = q => q.kind === 'surprise' ? '<span class="gift" aria-hidden="true">🎁</span>' : `<img src="${thumb(q.song_id)}" alt="" loading="lazy">`;
+const entryTitle = q => q.kind === 'surprise' ? t('surpriseSong') : q.title;
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const whoText = q => {
   const others = (q.partners || []).map(p => p.name);
@@ -506,8 +519,8 @@ function renderMyRequests() {
   const mine = queue.map((q, i) => ({ q, n: i + 1 })).filter(x => x.q.requester_id === player?.id);
   $('myReq').innerHTML = !mine.length ? `<li class="hint" style="background:none">${esc(t('noRequests'))}</li>` : mine.map(({ q, n }) => `
     <li data-id="${esc(q.id)}">
-      <img src="${thumb(q.song_id)}" alt="">
-      <div class="meta"><b dir="auto">${esc(q.title)}</b><span>${esc(t('inLine', { n }))} · <span dir="auto" style="display:inline">${esc(whoText(q))}</span>${openSeats(q) > 0 && interestIn(q.id).length ? ' · ' + esc(t('wantJoin', { n: interestIn(q.id).length })) : ''}</span></div>
+      ${entryArt(q)}
+      <div class="meta"><b dir="auto">${esc(entryTitle(q))}</b><span>${esc(t('inLine', { n }))} · <span dir="auto" style="display:inline">${esc(whoText(q))}</span>${openSeats(q) > 0 && interestIn(q.id).length ? ' · ' + esc(t('wantJoin', { n: interestIn(q.id).length })) : ''}</span></div>
       <button class="icon-btn" type="button" data-edit aria-label="${esc(t('editReq'))}">✏️</button>
       <button class="icon-btn" type="button" data-remove aria-label="${esc(t('removeReq'))}">🗑</button>
     </li>`).join('');
@@ -541,7 +554,7 @@ function cleanTitle(raw) {
 let editing = null, pick = null, size = 3, partners = [], ytResults = [], ytBusy = false;
 function openAdd(entry = null) {
   editing = entry;
-  pick = entry ? { id: entry.song_id, title: entry.title } : null;
+  pick = !entry ? null : entry.kind === 'surprise' ? { surprise: true } : { id: entry.song_id, title: entry.title };
   size = entry?.size || 3;
   partners = entry ? (entry.partners || []).map(p => ({ ...p })) : [];
   ytResults = []; $('songQuery').value = ''; $('searchMsg').textContent = ''; $('addErr').textContent = '';
@@ -552,8 +565,13 @@ function renderAdd() {
   $('addTitle').textContent = t(editing ? 'editTitle' : 'addTitle');
   $('submitReq').textContent = t(editing ? 'saveReq' : 'addReq');
   $('pickedBox').classList.toggle('hidden', !pick);
+  $('pickedHint').textContent = pick?.surprise ? t('surpriseHint') : '';
   $('searchBox').classList.toggle('hidden', !!pick);
-  if (pick) { $('pickedImg').src = thumb(pick.id); $('pickedTitle').textContent = pick.title; }
+  if (pick) {
+    $('pickedImg').classList.toggle('hidden', !!pick.surprise); $('pickedGift').classList.toggle('hidden', !pick.surprise);
+    if (!pick.surprise) $('pickedImg').src = thumb(pick.id);
+    $('pickedTitle').textContent = pick.surprise ? t('surpriseSong') : pick.title;
+  }
   else renderResults();
   $('sizeSeg').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.n === size)));
   renderPartners();
@@ -602,6 +620,7 @@ $('results').addEventListener('click', e => {
   pick = { id, title: s.title }; $('addErr').textContent = '';
   renderAdd();
 });
+$('surpriseBtn').addEventListener('click', () => { pick = { surprise: true }; $('addErr').textContent = ''; renderAdd(); });
 $('changeSong').addEventListener('click', () => { pick = null; renderAdd(); $('songQuery').focus(); });
 $('sizeSeg').addEventListener('click', e => {
   const b = e.target.closest('button[data-n]'); if (!b) return;
@@ -632,7 +651,8 @@ $('cancelReq').addEventListener('click', () => { show('vIn'); renderIn(); });
 $('submitReq').addEventListener('click', async () => {
   if (!pick) { $('addErr').textContent = t('pickSong'); return; }
   $('submitReq').disabled = true; $('addErr').textContent = '';
-  const args = { p_song_id: pick.id, p_title: pick.title.slice(0, 200), p_size: size, p_partners: partners };
+  const args = pick.surprise ? { p_song_id: null, p_title: null, p_size: size, p_partners: partners }
+    : { p_song_id: pick.id, p_title: pick.title.slice(0, 200), p_size: size, p_partners: partners };
   try {
     const { error } = await timeout(editing
       ? client.rpc('edit_queue_entry', { p_id: editing.id, ...args })

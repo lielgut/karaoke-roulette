@@ -646,7 +646,7 @@ const I18N = {
     nextSong: '⏭ Next song', nextSongTitle: "Skip this round — it won't count as performed",
     skipped: '⏭ Skipped — it won\'t count. On to the next one!',
     queueH: '🎶 Queue', addRandom: '🎰 Add random', queueEmpty: 'No requests yet — phones can add songs, or add a random round.',
-    randomRound: '🎰 Random round', randomWho: 'Random song & singers', moveUp: 'Move up', moveDown: 'Move down', removeEntry: 'Remove from queue',
+    randomRound: '🎰 Random round', surpriseSong: '🎁 Surprise song', randomWho: 'Random song & singers', moveUp: 'Move up', moveDown: 'Move down', removeEntry: 'Remove from queue',
     queuePlaying: '🎶 From the queue — {name} asked for this one!', queueAdded: '🎶 {name} added "{song}" to the queue',
     queueOffline: "Can't reach the session right now — try again in a moment",
     getKey: 'Get a key in Google Cloud ↗', showKey: 'Show or hide the key', testKey: '🧪 Test key', removeKey: '🗑 Remove key',
@@ -692,7 +692,7 @@ const I18N = {
     applause: '👏 Big applause! Pull the lever for the next round',
     and: ' & ', thPlayer: 'Player', thSung: 'Sung', thOdds: 'Next-round odds', noPlayersStats: 'No players yet.',
     oddsNote: 'Odds = chance of being among the {n} performers next spin. {fair}',
-    fairNoteOn: 'Fair odds is ON: each performance above the least-performed player cuts the odds sharply.',
+    fairNoteOn: 'Fair odds is ON: players who have sung less get a slightly better chance.',
     fairNoteOff: 'Fair odds is OFF: everyone has equal odds.',
     summary: (r, u, a, t) => `${r} round${r === 1 ? '' : 's'} played · ${u} unique song${u === 1 ? '' : 's'} performed` + (t ? ` · ${a} of ${t} still available` : ''),
     noHist: 'No songs performed yet.', removeRound: 'Remove this round',
@@ -722,7 +722,7 @@ const I18N = {
     nextSong: '⏭ השיר הבא', nextSongTitle: 'דילוג על הסיבוב — לא ייחשב כביצוע',
     skipped: '⏭ דילגנו — זה לא נספר. ממשיכים לבא בתור!',
     queueH: '🎶 תור', addRandom: '🎰 הוספת סיבוב אקראי', queueEmpty: 'אין בקשות עדיין — אפשר להוסיף שירים מהטלפונים, או סיבוב אקראי.',
-    randomRound: '🎰 סיבוב אקראי', randomWho: 'שיר ומבצעים אקראיים', moveUp: 'הזזה למעלה', moveDown: 'הזזה למטה', removeEntry: 'הסרה מהתור',
+    randomRound: '🎰 סיבוב אקראי', surpriseSong: '🎁 שיר הפתעה', randomWho: 'שיר ומבצעים אקראיים', moveUp: 'הזזה למעלה', moveDown: 'הזזה למטה', removeEntry: 'הסרה מהתור',
     queuePlaying: '🎶 מהתור — {name} ביקש/ה את השיר הזה!', queueAdded: '🎶 {name} הוסיף/ה את "{song}" לתור',
     queueOffline: 'אין חיבור לסשן כרגע — נסו שוב עוד רגע',
     getKey: 'קבלת מפתח ב-Google Cloud ↗', showKey: 'הצגה או הסתרה של המפתח', testKey: '🧪 בדיקת מפתח', removeKey: '🗑 הסרת מפתח',
@@ -767,7 +767,7 @@ const I18N = {
     applause: '👏 מחיאות כפיים! משכו בידית לסיבוב הבא',
     and: ' ו', thPlayer: 'שחקן', thSung: 'הופעות', thOdds: 'סיכוי בסיבוב הבא', noPlayersStats: 'אין עדיין שחקנים.',
     oddsNote: 'הסיכוי = הסיכוי להיות בין {n} המבצעים בסיבוב הבא. {fair}',
-    fairNoteOn: 'סיכויים הוגנים פועל: כל הופעה מעבר לשחקן שהופיע הכי מעט מורידה את הסיכוי משמעותית.',
+    fairNoteOn: 'סיכויים הוגנים פועל: מי ששר פחות מקבל סיכוי קצת יותר גבוה.',
     fairNoteOff: 'סיכויים הוגנים כבוי: לכולם סיכוי שווה.',
     summary: (r, u, a, t) => `סבבים: ${r} · שירים שונים שבוצעו: ${u}` + (t ? ` · זמינים: ${a} מתוך ${t}` : ''),
     noHist: 'עדיין לא בוצעו שירים.', removeRound: 'הסרת הסבב הזה',
@@ -783,7 +783,7 @@ const I18N = {
 const LS_KEY = 'karaokeRoulette.v1';
 const DEFAULTS = {
   songs: [], customSongs: false, participants: [], played: [], history: [], session: null,
-  settings: { numPerformers: 3, fairOdds: false, noRepeats: true, muted: false, lang: '', ytKey: '' }
+  settings: { numPerformers: 3, fairOdds: true, fairV2: true, noRepeats: true, muted: false, lang: '', ytKey: '' }
 };
 function load() {
   try {
@@ -795,6 +795,8 @@ function load() {
 let state = load();
 // Until the user edits the song book, always use the built-in list (so code updates to it show up)
 if (!state.customSongs) state.songs = DEFAULT_SONGS.map(s => ({ ...s }));
+// Fair odds became a gentle boost that is on by default; switch it on once for tables saved before that
+if (!state.settings.fairV2) { state.settings.fairOdds = true; state.settings.fairV2 = true; }
 if (!I18N[state.settings.lang]) state.settings.lang = /^he|^iw/i.test(navigator.language || '') ? 'he' : 'en';
 function save() { try { localStorage.setItem(LS_KEY, JSON.stringify(state)); } catch (e) {} }
 
@@ -806,7 +808,7 @@ const t = (key, vars = {}) => {
 let current = { song: null, performers: [] };
 let spinning = false;
 const PERFORMERS_TO_SONG_PAUSE = 900; // ms between the last performer reel stopping and the song reel starting
-const FAIR_FACTOR = 0.4; // each extra performance above the least-performed player multiplies odds by this
+const FAIR_FACTOR = 0.75; // each extra performance above the least-performed player multiplies the weight by this (a gentle boost)
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -1214,9 +1216,9 @@ async function connectRoom() {
       .on('postgres_changes', { event: '*', schema: 'public', table: 'queue', filter: `room_id=eq.${s.roomId}` }, ({ eventType, new: q }) => {
         if (!q?.id || !state.session) return;
         upsertQueue(q); save(); renderQueue();
-        if (eventType === 'INSERT' && q.kind === 'song') {
+        if (eventType === 'INSERT' && q.kind !== 'random') {
           const r = requesterOf(q);
-          say('queueAdded', { name: r ? `${r.avatar} ${r.name}` : '', song: cleanTitle(q.title) }); sfx.click();
+          say('queueAdded', { name: r ? `${r.avatar} ${r.name}` : '', song: q.kind === 'song' ? cleanTitle(q.title) : t('surpriseSong') }); sfx.click();
         }
       })
       .on('postgres_changes', { event: '*', schema: 'public', table: 'players', filter: `room_id=eq.${s.roomId}` }, ({ new: p }) => {
@@ -1376,8 +1378,8 @@ function renderQueue() {
   $('queueList').innerHTML = !list.length ? `<li class="empty">${esc(t('queueEmpty'))}</li>` : list.map((q, i) => `
     <li class="q-row${current.queue?.id === q.id ? ' q-now' : ''}" data-id="${esc(q.id)}">
       <span class="q-n">${i + 1}</span>
-      ${q.kind === 'song' ? `<img src="${thumb(q.song_id)}" alt="" loading="lazy">` : '<span class="q-slot">🎰</span>'}
-      <div class="q-meta"><b dir="auto">${esc(q.kind === 'song' ? cleanTitle(q.title) : t('randomRound'))}</b><span dir="auto">${esc(queueWho(q))}</span></div>
+      ${q.kind === 'song' ? `<img src="${thumb(q.song_id)}" alt="" loading="lazy">` : `<span class="q-slot">${q.kind === 'surprise' ? '🎁' : '🎰'}</span>`}
+      <div class="q-meta"><b dir="auto">${esc(q.kind === 'song' ? cleanTitle(q.title) : t(q.kind === 'surprise' ? 'surpriseSong' : 'randomRound'))}</b><span dir="auto">${esc(queueWho(q))}</span></div>
       <button class="btn sm" type="button" data-q-move="-1" ${i === 0 ? 'disabled' : ''} title="${esc(t('moveUp'))}" aria-label="${esc(t('moveUp'))}">▲</button>
       <button class="btn sm" type="button" data-q-move="1" ${i === list.length - 1 ? 'disabled' : ''} title="${esc(t('moveDown'))}" aria-label="${esc(t('moveDown'))}">▼</button>
       <button class="btn sm" type="button" data-q-del title="${esc(t('removeEntry'))}" aria-label="${esc(t('removeEntry'))}">🗑</button>
@@ -1578,7 +1580,7 @@ async function spinAll() {
   if (spinning) return;
   if (!state.participants.length) return say('needPlayers', {}, true);
   const entry = nextQueued();
-  if (entry?.kind === 'song') return playQueued(entry);
+  if (entry?.kind === 'song' || entry?.kind === 'surprise') return playQueued(entry);
   if (!state.songs.length) return say('needPlaylist', {}, true);
   reelTarget = null; renderPerfReels();
   const song = pickSong([]); if (!song) return;
@@ -1605,8 +1607,11 @@ async function playQueued(q) {
     locked = sure.length;
     perfs = [...sure, ...pickPerformers(reelCount - locked, sure)];
   }
-  const song = { id: q.song_id, title: q.title };
-  if (locked === reelCount) {
+  // A surprise request gets its song from the reels right now, so it is always spun for the reveal
+  const surprise = q.kind === 'surprise';
+  const song = surprise ? pickSong([]) : { id: q.song_id, title: q.title };
+  if (!song) return;
+  if (locked === reelCount && !surprise) {
     // Everyone is already chosen: nothing to spin, go straight to Now Performing
     perfs.forEach((n, i) => setStrip(perfReel(i), PH, perfItem(n), PH));
     setStrip($('songReel'), PH, songItem(song), PH);
